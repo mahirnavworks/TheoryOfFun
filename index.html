@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Theory of Fun · Playtest Radar</title>
+  <meta name="description" content="Rate how strongly a playtest made you feel 16 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%233987e5' stroke-width='5'/%3E%3Cpath d='M32 10 L48 28 L44 48 L22 50 L14 30 Z' fill='%233987e5' opacity='.55'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <a class="skip" href="#rate-panel">Skip to rating controls</a>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><path d="M32 9 L50 27 L45 49 L21 51 L13 30 Z" fill="currentColor" opacity=".85"/></svg>
+      <div>
+        <h1>Theory of Fun</h1>
+        <p class="tagline">Playtest emotion radar</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn ghost" id="btn-model" type="button">How the model works</button>
+      <button class="btn ghost icon" id="btn-theme" type="button" aria-label="Toggle light or dark theme" title="Toggle theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="storage-warning" class="banner" hidden></div>
+
+  <main class="layout">
+    <!-- Chart column -->
+    <section class="card chart-card" aria-label="Radar chart">
+      <div class="chart-toolbar">
+        <div class="field inline">
+          <label for="target-preset">Target shape</label>
+          <select id="target-preset">
+            <option value="">No target</option>
+          </select>
+        </div>
+        <button class="btn small" id="btn-edit-target" type="button" aria-pressed="false" title="Drag the dashed target shape instead of the ratings">Edit target</button>
+        <span class="toolbar-spacer"></span>
+        <button class="btn small primary" id="btn-copy-image" type="button" title="Copy the chart as an image (paste straight into Discord)">Copy image</button>
+        <button class="btn small" id="btn-download-image" type="button" title="Download the chart as a PNG">Download PNG</button>
+      </div>
+      <div class="mode-hint" id="mode-hint" hidden>Editing the <strong>target</strong> for <span id="mode-hint-game"></span>. Drag the dashed shape, then click <em>Done</em>.</div>
+      <div class="chart-wrap" id="chart-wrap">
+        <canvas id="chart" tabindex="0" role="img" aria-label="Radar chart of emotion ratings. Use the sliders in the Rate panel, or focus the chart and use arrow keys and number keys."></canvas>
+        <div class="tooltip" id="tooltip" role="status" hidden></div>
+      </div>
+      <p class="chart-help">Drag a point, or click along an axis, to rate it. Click an emotion's name to read about it. With the chart focused, <kbd>←</kbd>/<kbd>→</kbd> picks an axis, <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> (=10) rate it, and <kbd>Del</kbd> clears it.</p>
+
+      <div class="match" id="match" hidden></div>
+
+      <div class="legend" id="legend" aria-label="Legend"></div>
+    </section>
+
+    <!-- Side column -->
+    <section class="card side-card">
+      <div class="tabs" role="tablist" aria-label="Panels">
+        <button role="tab" id="tab-rate" aria-controls="rate-panel" aria-selected="true" class="tab">Rate</button>
+        <button role="tab" id="tab-saved" aria-controls="saved-panel" aria-selected="false" class="tab">Saved &amp; compare <span class="count" id="saved-count">0</span></button>
+        <button role="tab" id="tab-share" aria-controls="share-panel" aria-selected="false" class="tab">Share data</button>
+      </div>
+
+      <!-- RATE -->
+      <div role="tabpanel" id="rate-panel" aria-labelledby="tab-rate" class="panel">
+        <div class="session-grid">
+          <div class="field">
+            <label for="f-game">Game</label>
+            <input id="f-game" list="game-list" autocomplete="off" placeholder="e.g. Moss Garden">
+            <datalist id="game-list"></datalist>
+          </div>
+          <div class="field">
+            <label for="f-build">Build</label>
+            <input id="f-build" autocomplete="off" placeholder="e.g. 0.4.2">
+          </div>
+          <div class="field">
+            <label for="f-tester">Tester</label>
+            <input id="f-tester" autocomplete="off" placeholder="name or ID">
+          </div>
+          <div class="field">
+            <label for="f-date">Date</label>
+            <input id="f-date" type="date">
+          </div>
+        </div>
+        <div class="editing-note" id="editing-note" hidden></div>
+
+        <div class="sliders" id="sliders"></div>
+
+        <h3 class="sub">Outcome (kept off the chart)</h3>
+        <div class="sliders outcomes" id="outcomes"></div>
+
+        <div class="field">
+          <label for="f-notes">Notes</label>
+          <textarea id="f-notes" rows="3" placeholder="What happened? Where did they get stuck, laugh, go quiet?"></textarea>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="btn-save" type="button">Save playtest</button>
+          <button class="btn" id="btn-save-new" type="button" hidden>Save as new</button>
+          <button class="btn ghost" id="btn-new" type="button">New / clear</button>
+        </div>
+      </div>
+
+      <!-- SAVED -->
+      <div role="tabpanel" id="saved-panel" aria-labelledby="tab-saved" class="panel" hidden>
+        <div class="saved-filters">
+          <label class="check"><input type="checkbox" id="filter-game" checked> Only this game</label>
+          <label class="check"><input type="checkbox" id="show-average"> Overlay average of ticked</label>
+        </div>
+        <p class="hint">Tick playtests to overlay them on the chart, up to 5. <strong>Load</strong> puts a playtest back into the Rate panel so you can edit it.</p>
+        <ul class="saved-list" id="saved-list"></ul>
+        <div class="compare" id="compare"></div>
+      </div>
+
+      <!-- SHARE -->
+      <div role="tabpanel" id="share-panel" aria-labelledby="tab-share" class="panel" hidden>
+        <h3 class="sub">Export</h3>
+        <p class="hint">Exports the playtests ticked in <em>Saved &amp; compare</em>, or every playtest if none are ticked, along with each game's target shape.</p>
+        <div class="actions">
+          <button class="btn primary" id="btn-export-json" type="button">Download .json</button>
+          <button class="btn" id="btn-copy-json" type="button">Copy data as text</button>
+        </div>
+        <h3 class="sub">Import</h3>
+        <p class="hint">Load a <code>.json</code> file from another dev, or paste the text they sent you. Imported playtests are added to yours, and duplicates are skipped.</p>
+        <div class="dropzone" id="dropzone" tabindex="0">
+          <p><strong>Drop a .json file here</strong> or <label class="linklike" for="import-file">choose a file</label></p>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </div>
+        <textarea id="import-text" rows="4" placeholder="…or paste exported data here"></textarea>
+        <div class="actions">
+          <button class="btn" id="btn-import-text" type="button">Import pasted data</button>
+        </div>
+        <h3 class="sub">Danger zone</h3>
+        <div class="actions">
+          <button class="btn danger" id="btn-wipe" type="button">Delete all saved data…</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Emotion info drawer -->
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="drawer-title" role="dialog">
+    <div class="drawer-inner">
+      <button class="btn ghost icon close" id="drawer-close" type="button" aria-label="Close">✕</button>
+      <div id="drawer-body"></div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <!-- Model dialog -->
+  <dialog id="model-dialog" aria-labelledby="model-title">
+    <div class="dialog-inner">
+      <button class="btn ghost icon close" type="button" data-close aria-label="Close">✕</button>
+      <div id="model-body"></div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="footer">
+    <span>Theory of Fun: a free, open playtest tool. All data stays in this browser unless you export it.</span>
+    <a href="https://github.com/mahirnav/TheoryOfFun" target="_blank" rel="noopener">Source &amp; references</a>
+  </footer>
+
+  <script src="js/references.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/chart.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
