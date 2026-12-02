@@ -1,6 +1,6 @@
 /* Theory of Fun: the emotion model.
  *
- * 16 axes arranged as 8 opposing pairs. Axis i sits directly across from axis i + 8.
+ * 18 axes arranged as 9 opposing pairs. Axis i sits directly across from axis i + N/2.
  * Every definition, lever and sign below is written in our own words. The `sources`
  * arrays point at keys in js/references.js, and every key there is a checked source.
  *
@@ -25,7 +25,7 @@
     }
   };
 
-  // Order matters: index i is opposite index i + 8. Clockwise from the top.
+  // Order matters: index i is opposite index i + N/2. Clockwise from the top.
   var AXES = [
     {
       id: "excitement", name: "Excitement", aka: "thrill, rush, adrenaline",
@@ -76,7 +76,7 @@
       shadow: true, pair: "fiero", pairType: "arc", pairName: "Challenge arc",
       pairWhy: "Fiero is frustration overcome. The feeling of triumph is roughly proportional to how real the struggle was.",
       lineage: "Added. Lazzaro's Hard Fun pairs it with fiero, and research on failure in games shows that struggle enables later enjoyment.",
-      definition: "Feeling blocked from a goal by failing, not understanding, or not being able to execute. In the right form (fair, readable and learnable) it is the fuel of challenge and the precondition for fiero. In the wrong form (unclear goals, bad controls, randomness that feels unfair) it drives people to quit. Rate the challenge kind here, and note interface or controls frustration separately.",
+      definition: "Feeling blocked from a goal by failing, not understanding, or not being able to execute. In the right form (fair, readable and learnable) it is the fuel of challenge and the precondition for fiero. In the wrong form (unclear goals, bad controls, randomness that feels unfair) it drives people to quit. Rate the challenge kind here, and note interface or controls frustration separately. If the player starts blaming someone (an opponent, a boss, the designer) rather than the difficulty, frustration has turned into Anger. Rate that too.",
       levers: [
         "Difficulty a little above the player's current skill, rising as they improve.",
         "Fair, readable failure: telegraphed attacks and an obvious cause of death.",
@@ -94,26 +94,48 @@
       sources: ["lazzaro2004", "petralito2017", "juul2013", "gilleade2004", "denisova2020"]
     },
     {
-      id: "rivalry", name: "Rivalry", aka: "competition, one-upmanship, schadenfreude",
-      shadow: false, pair: "connection", pairType: "spectrum", pairName: "Social stance",
-      pairWhy: "Playing against others versus playing with them. Many games mix both (team versus team), but each moment usually leans one way.",
-      lineage: "Absorbs Ekman's schadenfreude (taking pleasure in a rival's misfortune).",
-      definition: "The pleasure of measuring yourself against someone else: wanting to beat them, the satisfaction of doing it, and the guilty grin when a rival slips. In single-player games this can point at AI rivals, ghosts or leaderboards. If there is no one to compare against, leave it unrated.",
+      id: "anger", name: "Anger", aka: "grudge, outrage, indignation, rage",
+      shadow: true, pair: "payback", pairType: "arc", pairName: "Grudge arc",
+      pairWhy: "Payback is anger resolved. Revenge and comeuppance only feel sweet when there is a real grievance first, and anger gives way to satisfaction when the offender gets what they deserve.",
+      lineage: "Added. It isn't enjoyable in itself, but games deliberately make players angry at villains, nemeses and rivals to fuel the payoff.",
+      definition: "The hot sense that someone has wronged you or is in your way unfairly, with an urge to strike back. It differs from Frustration in where it points: frustration is about being blocked by difficulty, while anger is aimed at someone you blame, such as a betraying character, a taunting boss or an opponent who humiliated you. Anger is an approach emotion: it pushes people toward the target rather than away, which is why it can energise play. It can also tip into the loss of control gamers call \"rage\".",
       levers: [
-        "Visible comparison: scores, leaderboards, kill feeds, race positions.",
-        "Direct interference: sabotage, steals and blocking.",
-        "Comeback mechanics that keep matches close, so both sides stay invested.",
-        "Short rounds with instant rematches.",
-        "Expressive tools for taunting and celebrating (emotes, kill cams)."
+        "A villain who wrongs the player personally: betrayal, taking something they care about, mocking them.",
+        "Nemeses and rivals that remember and taunt the player, so the grudge has a name and a face.",
+        "Injustice the player witnesses in the story, with a promise that it can be answered.",
+        "Unfairness aimed at the character, not the player. A rigged fight in the story builds a grudge. A rigged fight in the mechanics just builds frustration with the game.",
+        "Keep the payoff reachable. Anger with no outlet curdles into quitting."
       ],
       signs: [
-        "Trash talk, glancing at an opponent's screen.",
-        "Cheering at others' mistakes (schadenfreude).",
-        "Demanding a rematch straight away.",
-        "Heated reactions to losing, which tip into negativity if the loss felt unfair."
+        "Insulting the character, or saying \"I'm going to get you\".",
+        "Clenched jaw, hammering inputs, leaning in aggressively.",
+        "Choosing the confrontational option, and seeking the target out.",
+        "Too much: blaming the game itself, toxic chat, or rage-quitting. That is loss of control, not a grudge with somewhere to go."
       ],
-      evidence: "Lazzaro (2004) lists competition, and the schadenfreude it produces, under her People Factor. Vorderer, Hartmann & Klimmt (2003) examine competition as an explanation for game enjoyment; we could not access its full text to confirm specific results. Schadenfreude is on Ekman's list, and Greitemeyer et al. (2010) show it can be measured after play. Evidence on schadenfreude as a design goal is thin, so treat that part as practitioner knowledge.",
-      sources: ["vorderer2003", "ekmanBlog", "lazzaro2004", "greitemeyer2010"]
+      evidence: "Carver & Harmon-Jones (2009) review evidence that anger is approach-motivated. Tamir, Mitchell & Gross (2008) found people chose to make themselves angrier before a confrontational task, and anger improved their performance on it. Ford & Tamir (2012) link preferring useful anger to emotional intelligence. On the risk side, Przybylski et al. (2014) found play that thwarts competence raises aggressive feelings, and Moreau et al. (2024) describe gamer \"rage\" as frustration-driven loss of control. Venting does not drain anger (Bushman, 2002), so the satisfaction comes from resolution (Payback), not from venting.",
+      sources: ["carver2009", "tamir2008", "ford2012", "przybylski2014", "moreau2024", "bushman2002"]
+    },
+    {
+      id: "rivalry", name: "Rivalry", aka: "competition, one-upmanship, bragging rights",
+      shadow: false, pair: "connection", pairType: "spectrum", pairName: "Social stance",
+      pairWhy: "Playing against others versus playing with them. Many games mix both (team versus team), but each moment usually leans one way.",
+      lineage: "Added. Ekman's schadenfreude used to sit here, but it now has its own axis, Payback, because research separates the drive to compete from pleasure in another's misfortune.",
+      definition: "The pull of measuring yourself against someone else: sizing them up, striving to outdo them, and the satisfaction of coming out ahead. It's about the contest itself. Enjoying an opponent's suffering or comeuppance is a different feeling, rated on Payback. In single-player games this can point at AI rivals, ghosts or leaderboards. If there is no one to compare against, leave it unrated.",
+      levers: [
+        "Visible comparison: scores, leaderboards, kill feeds, race positions.",
+        "Evenly matched opponents (matchmaking, handicaps, comeback mechanics), so every match feels winnable.",
+        "Direct interaction: contesting the same resources, blocking, outplaying each other.",
+        "Short rounds with instant rematches, so a loss turns into \"one more\".",
+        "Stakes that persist: ranks, records, named rivals who remember previous matches."
+      ],
+      signs: [
+        "Glancing at an opponent's screen or score.",
+        "Trash talk and bragging, and checking the leaderboard after a run.",
+        "Demanding a rematch straight away.",
+        "Heated reactions to losing. If the heat turns into blaming the opponent, rate Anger as well."
+      ],
+      evidence: "Sepehr & Head (2018) found that how competitive a game feels strongly predicts flow and satisfaction. Lazzaro (2004) lists competition under her People Factor. Vorderer, Hartmann & Klimmt (2003) examine competition as an explanation of enjoyment, but we could not access its full text to confirm specific results. Adachi & Willoughby (2011) found competitiveness, more than violence, raised aggressive behaviour after play, which is why Anger sits next to Rivalry on the chart.",
+      sources: ["sepehr2018", "lazzaro2004", "vorderer2003", "adachi2011"]
     },
     {
       id: "sadness", name: "Sadness", aka: "poignancy, grief, melancholy, being moved",
@@ -271,6 +293,29 @@
       sources: ["ekmanBlog", "lazzaro2004", "petralito2017", "juul2013"]
     },
     {
+      id: "payback", name: "Payback", aka: "revenge, comeuppance, schadenfreude, gloating",
+      shadow: false, pair: "anger", pairType: "arc", pairName: "Grudge arc",
+      pairWhy: "The payoff end of the grudge arc. The sweetness of payback depends on how real the grievance felt.",
+      lineage: "Gives Ekman's schadenfreude its own axis, widened to include revenge (causing the comeuppance yourself, not just watching it happen).",
+      definition: "The dark-sweet satisfaction when someone who had it coming gets what they deserve, whether you deliver it (revenge) or fate does (schadenfreude). Research describes schadenfreude in three forms: justice (the misfortune is deserved), rivalry (a rival's failure is your gain), and aggression (enjoying someone's suffering for its own sake). Revenge feels most satisfying when the offender understands it is coming back to them, and less so when it is just more harm.",
+      levers: [
+        "A grievance first (see Anger). Payback without a wrong is just violence.",
+        "Make the target know: a face-to-face confrontation, the villain recognising the player, a kill cam or replay the opponent sees.",
+        "Poetic justice: turn the enemy's own weapon, trap or scheme against them.",
+        "Decisive closure. A final, proportionate reckoning lets the player move on, while endless punishment tends to keep the grudge alive.",
+        "Frame it as just. A clearly deserved target and a righteous cause reduce the guilt that would otherwise sour the moment.",
+        "In multiplayer, reward payback on players who had it coming (bounties on cheaters or griefers) and limit tools that let people enjoy hurting others for its own sake."
+      ],
+      signs: [
+        "\"That's for...!\", an evil laugh, a satisfied grin.",
+        "Gloating, taunt emotes, rewatching the replay.",
+        "\"He deserved that\", or telling others how they got even.",
+        "Too much: cruelty toward people who didn't deserve it (griefing). That is aggression-type pleasure and usually harms other players' experience."
+      ],
+      evidence: "de Quervain et al. (2004) found that punishing people who broke trust engaged reward-related brain areas. Schadenfreude rises when a misfortune is deserved (van Dijk et al., 2005) and has justice, rivalry and aggression forms (Wang, Lilienfeld & Rochat, 2019; Smith et al., 2009). Rival-team failures activate reward areas in fans (Cikara, Botvinick & Fiske, 2011). Revenge satisfies when the offender understands it as a response (Gollwitzer, Meder & Schmitt, 2011). It can repair mood (Chester & DeWall, 2017), but people mispredict how it will feel and punishing can prolong rumination (Carlsmith, Wilson & Gilbert, 2008). Disposition theory explains enjoyment of disliked characters' downfall (Raney, 2004), and fighting for a just purpose reduced players' guilt in a violent game (Hartmann & Vorderer, 2010). Paul, Bowman & Banks (2015) found griefers enjoy disrupting others. Direct studies of revenge as a game design goal are scarce, so the levers are an extrapolation.",
+      sources: ["dequervain2004", "vandijk2005", "wang2019", "smith2009", "cikara2011", "gollwitzer2011", "chester2017", "carlsmith2008", "raney2004", "hartmann2010", "paul2015", "ekmanBlog", "lazzaro2004"]
+    },
+    {
       id: "connection", name: "Connection", aka: "belonging, teamwork, gratitude, naches",
       shadow: false, pair: "rivalry", pairType: "spectrum", pairName: "Social stance",
       pairWhy: "Playing with others versus against them.",
@@ -401,22 +446,32 @@
   ];
 
   // Illustrative target shapes. These are OUR starting points for discussion,
-  // not research findings. Order follows AXES.
-  var PRESET_ORDER = ["excitement", "tension", "frustration", "rivalry", "sadness", "meaning", "wonder", "curiosity",
-                      "calm", "relief", "fiero", "connection", "amusement", "sensation", "agency", "mastery"];
-  function preset(arr) { var o = {}; PRESET_ORDER.forEach(function (id, i) { o[id] = arr[i]; }); return o; }
+  // not research findings. Unlisted axes are left blank (no target).
   var PRESETS = [
-    { id: "cozy",      name: "Cozy / life-sim",         values: preset([3, 1, 2, 1, 3, 5, 5, 6, 10, 3, 3, 7, 6, 8, 7, 5]) },
-    { id: "horror",    name: "Horror / survival",       values: preset([6, 10, 4, 1, 4, 4, 4, 7, 2, 8, 5, 2, 2, 7, 4, 4]) },
-    { id: "souls",     name: "Hard action / soulslike", values: preset([7, 7, 7, 2, 4, 4, 7, 6, 2, 7, 10, 3, 2, 7, 5, 9]) },
-    { id: "party",     name: "Party / versus",          values: preset([9, 4, 3, 9, 1, 1, 2, 3, 2, 4, 7, 8, 10, 7, 4, 4]) },
-    { id: "narrative", name: "Narrative / story-led",   values: preset([4, 5, 2, 1, 8, 10, 7, 8, 5, 5, 3, 7, 4, 6, 6, 3]) },
-    { id: "sandbox",   name: "Sandbox / toy",           values: preset([5, 2, 3, 2, 1, 3, 6, 9, 6, 2, 5, 4, 8, 9, 10, 6]) },
-    { id: "full",      name: "Everything at 10 (circle)", values: preset([10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]) }
+    { id: "cozy", name: "Cozy / life-sim", values: { excitement: 3, tension: 1, frustration: 2, anger: 1, rivalry: 1, sadness: 3, meaning: 5, wonder: 5, curiosity: 6,
+      calm: 10, relief: 3, fiero: 3, payback: 1, connection: 7, amusement: 6, sensation: 8, agency: 7, mastery: 5 } },
+    { id: "horror", name: "Horror / survival", values: { excitement: 6, tension: 10, frustration: 4, anger: 3, rivalry: 1, sadness: 4, meaning: 4, wonder: 4, curiosity: 7,
+      calm: 2, relief: 8, fiero: 5, payback: 4, connection: 2, amusement: 2, sensation: 7, agency: 4, mastery: 4 } },
+    { id: "souls", name: "Hard action / soulslike", values: { excitement: 7, tension: 7, frustration: 7, anger: 6, rivalry: 2, sadness: 4, meaning: 4, wonder: 7, curiosity: 6,
+      calm: 2, relief: 7, fiero: 10, payback: 7, connection: 3, amusement: 2, sensation: 7, agency: 5, mastery: 9 } },
+    { id: "party", name: "Party / versus", values: { excitement: 9, tension: 4, frustration: 3, anger: 4, rivalry: 9, sadness: 1, meaning: 1, wonder: 2, curiosity: 3,
+      calm: 2, relief: 4, fiero: 7, payback: 8, connection: 8, amusement: 10, sensation: 7, agency: 4, mastery: 4 } },
+    { id: "revenge", name: "Revenge story / action", values: { excitement: 8, tension: 6, frustration: 4, anger: 8, rivalry: 3, sadness: 6, meaning: 6, wonder: 5, curiosity: 5,
+      calm: 2, relief: 6, fiero: 8, payback: 10, connection: 4, amusement: 3, sensation: 8, agency: 6, mastery: 6 } },
+    { id: "narrative", name: "Narrative / story-led", values: { excitement: 4, tension: 5, frustration: 2, anger: 4, rivalry: 1, sadness: 8, meaning: 10, wonder: 7, curiosity: 8,
+      calm: 5, relief: 5, fiero: 3, payback: 4, connection: 7, amusement: 4, sensation: 6, agency: 6, mastery: 3 } },
+    { id: "sandbox", name: "Sandbox / toy", values: { excitement: 5, tension: 2, frustration: 3, anger: 1, rivalry: 2, sadness: 1, meaning: 3, wonder: 6, curiosity: 9,
+      calm: 6, relief: 2, fiero: 5, payback: 2, connection: 4, amusement: 8, sensation: 9, agency: 10, mastery: 6 } },
+    { id: "full", name: "Everything at 10 (circle)", values: null }
   ];
 
   // Sanity checks run at load: opposites must be exactly N/2 apart and symmetric.
   var N = AXES.length;
+  PRESETS.forEach(function (p) {
+    if (!p.values) { p.values = {}; AXES.forEach(function (a) { p.values[a.id] = 10; }); }
+    AXES.forEach(function (a) { if (p.values[a.id] == null) throw new Error("Preset " + p.id + " is missing " + a.id); });
+  });
+  if (N % 2) throw new Error("Model error: the axis count must be even so every axis has an opposite");
   AXES.forEach(function (a, i) {
     var opp = AXES[(i + N / 2) % N];
     if (opp.id !== a.pair || opp.pair !== a.id) {
@@ -425,7 +480,7 @@
   });
 
   window.TOF_MODEL = {
-    version: "tof-16-v1",
+    version: "tof-18-v2",
     AXES: AXES,
     OUTCOMES: OUTCOMES,
     PAIR_TYPES: PAIR_TYPES,
