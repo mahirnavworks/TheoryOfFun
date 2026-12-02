@@ -1,0 +1,40 @@
+# Lightweight CI. The site itself is served by GitHub Pages straight from the main branch
+# (Settings -> Pages -> Deploy from a branch), so no deploy job is needed.
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Scripts parse
+        run: for f in js/*.js tests/*.mjs tools/*.mjs; do node --check "$f"; done
+
+      - name: Model is consistent (opposites, presets, every cited source exists)
+        run: |
+          node -e '
+            global.window = {};
+            require("./js/references.js"); require("./js/model.js");
+            const R = window.TOF_REFS, M = window.TOF_MODEL;
+            const missing = [];
+            [...M.AXES, ...M.OUTCOMES].forEach(a => a.sources.forEach(k => { if (!R[k]) missing.push(a.id + ":" + k); }));
+            if (missing.length) { console.error("Missing references:", missing); process.exit(1); }
+            console.log(M.AXES.length + " axes, " + Object.keys(R).length + " references OK");
+          '
+
+      - name: Single-file bundle (TheoryOfFun.html) is up to date
+        run: |
+          node tools/build-single-file.mjs "$RUNNER_TEMP/bundle.html"
+          diff -q "$RUNNER_TEMP/bundle.html" TheoryOfFun.html || { echo "::error::TheoryOfFun.html is stale. Run: node tools/build-single-file.mjs"; exit 1; }
