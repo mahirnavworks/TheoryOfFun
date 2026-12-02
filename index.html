@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Theory of Fun · Playtest Radar</title>
-  <meta name="description" content="Rate how strongly a playtest made you feel 16 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
+  <meta name="description" content="Rate how strongly a playtest made you feel 18 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%233987e5' stroke-width='5'/%3E%3Cpath d='M32 10 L48 28 L44 48 L22 50 L14 30 Z' fill='%233987e5' opacity='.55'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -27,6 +27,13 @@
   </header>
 
   <div id="storage-warning" class="banner" hidden></div>
+  <div id="share-banner" class="banner share" hidden>
+    <span id="share-banner-text"></span>
+    <span class="banner-actions">
+      <button class="btn small primary" id="btn-share-add" type="button">Add to my playtests</button>
+      <button class="btn small ghost" id="btn-share-close" type="button">Close</button>
+    </span>
+  </div>
 
   <main class="layout">
     <!-- Chart column -->
@@ -42,6 +49,7 @@
         <span class="toolbar-spacer"></span>
         <button class="btn small primary" id="btn-copy-image" type="button" title="Copy the chart as an image (paste straight into Discord)">Copy image</button>
         <button class="btn small" id="btn-download-image" type="button" title="Download the chart as a PNG">Download PNG</button>
+        <button class="btn small" id="btn-copy-link" type="button" title="Copy a link that opens this playtest on the hosted site">Copy link</button>
       </div>
       <div class="mode-hint" id="mode-hint" hidden>Editing the <strong>target</strong> for <span id="mode-hint-game"></span>. Drag the dashed shape, then click <em>Done</em>.</div>
       <div class="chart-wrap" id="chart-wrap">
@@ -121,6 +129,11 @@
         <div class="actions">
           <button class="btn primary" id="btn-export-json" type="button">Download .json</button>
           <button class="btn" id="btn-copy-json" type="button">Copy data as text</button>
+        </div>
+        <h3 class="sub">Share link</h3>
+        <p class="hint">Copies a link to the hosted app that carries the playtest in the Rate panel, plus the game's target. Paste it in Discord: whoever opens it sees the playtest overlaid on their chart and can add it with one click. The data rides in the part of the link after <code>#</code>, which browsers don't send to the server.</p>
+        <div class="actions">
+          <button class="btn" id="btn-copy-link-2" type="button">Copy share link</button>
         </div>
         <h3 class="sub">Import</h3>
         <p class="hint">Load a <code>.json</code> file from another dev, or paste the text they sent you. Imported playtests are added to yours, and duplicates are skipped.</p>

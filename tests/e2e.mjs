@@ -137,7 +137,9 @@ try {
   await navigate(pageUrl);
   await evaluate("localStorage.clear(); true");
   await navigate(pageUrl);
-  check("App loads from file:// and builds all 16 rating rows", await evaluate("!!window.TOF_APP && document.querySelectorAll('#sliders .srow').length === 16"), pageUrl);
+  const N = await evaluate("window.TOF_MODEL.AXES.length");
+  const idx = (id) => evaluate(`window.TOF_MODEL.AXES.findIndex(a => a.id === ${JSON.stringify(id)})`);
+  check(`App loads from file:// and builds all ${N} rating rows`, await evaluate(`!!window.TOF_APP && document.querySelectorAll('#sliders .srow').length === ${N}`), pageUrl);
   await screenshot("01-empty.png");
 
   // ---- Geometry: opposites across, all-10 = perfect circle
@@ -185,13 +187,13 @@ try {
   const ex = await evaluate("window.TOF_APP.getDraft().ratings.excitement");
   check("Dragging on the chart sets a rating", ex === 8, `excitement = ${ex} (expected 8)`);
   // Click along the Tension axis (index 1, 22.5° clockwise from top) at 60% radius
-  const ang = -Math.PI / 2 + (2 * Math.PI) / 16;
+  const ang = -Math.PI / 2 + (await idx("tension")) * (2 * Math.PI) / N;
   await click(g.left + g.cx + Math.cos(ang) * g.R * 0.6, g.top + g.cy + Math.sin(ang) * g.R * 0.6);
   check("Clicking along an axis sets a rating", (await evaluate("window.TOF_APP.getDraft().ratings.tension")) === 6);
   // Slider input
   await evaluate(`(() => { const r = document.querySelector('#sliders .srow[data-id="calm"] input'); r.value = 3; r.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   check("Slider sets a rating", (await evaluate("window.TOF_APP.getDraft().ratings.calm")) === 3);
-  // Keyboard: focus chart, the slider left Calm (index 8) active; ArrowRight -> Relief, press 7
+  // Keyboard: focus chart; the slider left Calm active and Relief is the next axis clockwise; ArrowRight -> Relief, press 7
   await evaluate("document.querySelector('#chart').focus()");
   await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
   await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: '7', bubbles: true }))");
@@ -204,7 +206,7 @@ try {
   await typeInto("#f-date", "2026-12-01");
   await typeInto("#f-notes", "Loved the greenhouse reveal; got stuck on the bridge puzzle.");
   await evaluate(`(() => { const s = document.querySelector('#target-preset'); s.value = 'cozy'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-  const first = { excitement: 8, tension: 6, frustration: 7, rivalry: 2, sadness: 3, meaning: 6, wonder: 8, curiosity: 9, calm: 3, relief: 5, fiero: 6, connection: 4, amusement: 5, sensation: 8, agency: 6, mastery: 4 };
+  const first = { excitement: 8, tension: 6, frustration: 7, anger: 4, payback: 5, rivalry: 2, sadness: 3, meaning: 6, wonder: 8, curiosity: 9, calm: 3, relief: 5, fiero: 6, connection: 4, amusement: 5, sensation: 8, agency: 6, mastery: 4 };
   await evaluate(`(() => { const r = ${JSON.stringify(first)}; Object.keys(r).forEach(k => window.TOF_APP.setRating(k, r[k])); })()`);
   await evaluate(`(() => { const r = document.querySelector('#outcomes .srow[data-id="enjoyment"] input'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); })()`);
   check("Target preset applied for the game", await evaluate("!!window.TOF_APP.getStore().games['Moss Garden'].target"));
@@ -212,7 +214,7 @@ try {
     await evaluate("document.querySelector('#match').textContent"));
 
   // ---- Open info panel by clicking an emotion name ON THE CHART (Wonder, index 6)
-  const wAng = -Math.PI / 2 + 6 * (2 * Math.PI) / 16;
+  const wAng = -Math.PI / 2 + (await idx("wonder")) * (2 * Math.PI) / N;
   const lr = g.R + 18;
   await click(g.left + g.cx + Math.cos(wAng) * lr + 12, g.top + g.cy + Math.sin(wAng) * lr + 6);
   await sleep(350);
@@ -229,6 +231,11 @@ try {
   await evaluate("document.querySelector('#drawer-close').click()");
   await sleep(300);
   await screenshot("04-rated-with-target.png");
+  await evaluate("window.TOF_APP.openInfo('payback'); true");
+  await sleep(350);
+  await screenshot("04b-payback-panel.png");
+  await evaluate("document.querySelector('#drawer-close').click()");
+  await sleep(300);
 
   // ---- Save, reload, persist
   await clickSel("#btn-save");
@@ -244,7 +251,7 @@ try {
   // ---- Second playtest (new build), save, overlay both
   await typeInto("#f-build", "0.5.0");
   await typeInto("#f-tester", "Ben");
-  const second = { excitement: 5, tension: 3, frustration: 3, rivalry: 1, sadness: 4, meaning: 7, wonder: 7, curiosity: 8, calm: 8, relief: 4, fiero: 4, connection: 6, amusement: 6, sensation: 8, agency: 7, mastery: 6 };
+  const second = { excitement: 5, tension: 3, frustration: 3, anger: 2, payback: 2, rivalry: 1, sadness: 4, meaning: 7, wonder: 7, curiosity: 8, calm: 8, relief: 4, fiero: 4, connection: 6, amusement: 6, sensation: 8, agency: 7, mastery: 6 };
   await evaluate(`(() => { const r = ${JSON.stringify(second)}; Object.keys(r).forEach(k => window.TOF_APP.setRating(k, r[k])); })()`);
   await clickSel("#btn-save");
   await sleep(200);
@@ -257,7 +264,7 @@ try {
   }
   const ov = await evaluate("window.TOF_APP.getStore().ui.checked.length");
   check("Two saved playtests overlaid for comparison", ov === 2, `${ov} overlays; legend: ${await evaluate("document.querySelector('#legend ul').innerText.replace(/\\n/g, ' | ')")}`);
-  check("Side-by-side comparison table shown", await evaluate("document.querySelectorAll('#compare tbody tr').length === 16"));
+  check("Side-by-side comparison table shown", await evaluate("document.querySelectorAll('#compare tbody tr').length === " + N));
   await screenshot("05-two-playtests-overlaid.png");
 
   // ---- PNG export (download button)
@@ -326,6 +333,35 @@ try {
   writeFileSync(join(outDir, "09-exported-image.png"), Buffer.from(dataUrl.split(",")[1], "base64"));
   console.log("      exported image -> " + join(outDir, "09-exported-image.png"));
 
+  // ---- Share link: copy from a loaded playtest, open it in a clean browser state, add it
+  await evaluate("(() => { const s = window.TOF_APP.getStore(); window.TOF_APP.loadPlaytest(s.playtests.find(p => p.build === '0.4.2').id); return true; })()");
+  const link = await evaluate("window.TOF_APP.shareLink()");
+  check("Share link encodes the playtest", typeof link === "string" && link.includes("#share="), link ? `${link.length} characters` : "none");
+  const hash = link.slice(link.indexOf("#"));
+  await evaluate("localStorage.clear(); true");
+  await send("Page.navigate", { url: "about:blank" });
+  await sleep(300);
+  await navigate(pageUrl + hash);
+  const banner = await evaluate("({ shown: !document.querySelector('#share-banner').hidden, text: document.querySelector('#share-banner-text').textContent, legend: document.querySelector('#legend ul').innerText })");
+  check("Opening a share link shows the shared playtest as an overlay", banner.shown && /0\.4\.2/.test(banner.text) && /Shared link/.test(banner.legend), banner.text);
+  await screenshot("06b-share-link-opened.png");
+  await clickSel("#btn-share-add");
+  await sleep(200);
+  const afterShare = await evaluate("window.TOF_APP.getStore()");
+  const sp = afterShare.playtests[0];
+  check("Adding a shared playtest stores it with identical ratings and the target", afterShare.playtests.length === 1 && Object.keys(first).every((k) => sp.ratings[k] === first[k]) && !!afterShare.games["Moss Garden"]?.target,
+    `${afterShare.playtests.length} playtest(s); hash cleared: ${await evaluate("!location.hash")}`);
+
+  // ---- Migration: a v1 (16-axis) store with a preset target gains the new axes from the preset
+  await evaluate(`localStorage.setItem("theoryoffun.v1", JSON.stringify({ version: 1, games: { "Old Game": { target: { excitement: 3, calm: 10 }, preset: "cozy" } },
+    playtests: [{ id: "pt_old", game: "Old Game", build: "0.1", tester: "Zed", date: "2026-11-01", notes: "", ratings: { excitement: 4, rivalry: 6 }, outcomes: {}, model: "tof-16-v1" }], ui: { lastGame: "Old Game" } })); true`);
+  await send("Page.navigate", { url: "about:blank" });
+  await sleep(300);
+  await navigate(pageUrl);
+  const mig = await evaluate("window.TOF_APP.getStore()");
+  check("Old 16-axis data loads; preset targets gain the new axes", mig.playtests.length === 1 && mig.games["Old Game"].target.anger === 1 && mig.games["Old Game"].target.payback === 1 && mig.games["Old Game"].target.calm === 10);
+
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
   // ---- Narrow (phone) layout
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
   await sleep(400);

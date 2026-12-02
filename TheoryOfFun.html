@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Theory of Fun · Playtest Radar</title>
-  <meta name="description" content="Rate how strongly a playtest made you feel 16 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
+  <meta name="description" content="Rate how strongly a playtest made you feel 18 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%233987e5' stroke-width='5'/%3E%3Cpath d='M32 10 L48 28 L44 48 L22 50 L14 30 Z' fill='%233987e5' opacity='.55'/%3E%3C/svg%3E">
   <style>
 /* Theory of Fun: styles. No build step; plain CSS custom properties. */
@@ -116,6 +116,9 @@ code { font-size: 0.92em; }
 .tagline { margin: 0; font-size: 12.5px; color: var(--muted); }
 .topbar-actions { display: flex; gap: 6px; }
 
+.banner.share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; justify-content: space-between;
+  background: var(--accent-soft); border-color: var(--accent); }
+.banner .banner-actions { display: flex; gap: 6px; }
 .banner {
   margin: 12px 24px 0; padding: 10px 14px; border-radius: 10px;
   background: rgba(224, 134, 79, 0.14); border: 1px solid var(--shadow-band); color: var(--text);
@@ -335,7 +338,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; heigh
 .drawer h2 { margin: 0 0 2px; font-size: 24px; }
 .drawer .aka { color: var(--muted); margin: 0 0 10px; font-size: 13.5px; }
 .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.badge { font: 600 11.5px/1 var(--font); padding: 5px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+.badge { font: 600 11.5px/1.35 var(--font); padding: 4px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
 .badge.shadow { border-color: var(--shadow-band); color: var(--shadow-ink); }
 .drawer h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); margin: 18px 0 6px; }
 .drawer p, .drawer li { font-size: 14px; }
@@ -392,6 +395,13 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   </header>
 
   <div id="storage-warning" class="banner" hidden></div>
+  <div id="share-banner" class="banner share" hidden>
+    <span id="share-banner-text"></span>
+    <span class="banner-actions">
+      <button class="btn small primary" id="btn-share-add" type="button">Add to my playtests</button>
+      <button class="btn small ghost" id="btn-share-close" type="button">Close</button>
+    </span>
+  </div>
 
   <main class="layout">
     <!-- Chart column -->
@@ -407,6 +417,7 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <span class="toolbar-spacer"></span>
         <button class="btn small primary" id="btn-copy-image" type="button" title="Copy the chart as an image (paste straight into Discord)">Copy image</button>
         <button class="btn small" id="btn-download-image" type="button" title="Download the chart as a PNG">Download PNG</button>
+        <button class="btn small" id="btn-copy-link" type="button" title="Copy a link that opens this playtest on the hosted site">Copy link</button>
       </div>
       <div class="mode-hint" id="mode-hint" hidden>Editing the <strong>target</strong> for <span id="mode-hint-game"></span>. Drag the dashed shape, then click <em>Done</em>.</div>
       <div class="chart-wrap" id="chart-wrap">
@@ -486,6 +497,11 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
         <div class="actions">
           <button class="btn primary" id="btn-export-json" type="button">Download .json</button>
           <button class="btn" id="btn-copy-json" type="button">Copy data as text</button>
+        </div>
+        <h3 class="sub">Share link</h3>
+        <p class="hint">Copies a link to the hosted app that carries the playtest in the Rate panel, plus the game's target. Paste it in Discord: whoever opens it sees the playtest overlaid on their chart and can add it with one click. The data rides in the part of the link after <code>#</code>, which browsers don't send to the server.</p>
+        <div class="actions">
+          <button class="btn" id="btn-copy-link-2" type="button">Copy share link</button>
         </div>
         <h3 class="sub">Import</h3>
         <p class="hint">Load a <code>.json</code> file from another dev, or paste the text they sent you. Imported playtests are added to yours, and duplicates are skipped.</p>
@@ -589,7 +605,6 @@ window.TOF_REFS = {
   klimmt2007: { cite: "Klimmt, C., Hartmann, T., & Frey, A. (2007). Effectance and control as determinants of video game enjoyment. CyberPsychology & Behavior, 10(6), 845-848.", doi: "10.1089/cpb.2007.9942" },
   wardripfruin2009: { cite: "Wardrip-Fruin, N., Mateas, M., Dow, S., & Sali, S. (2009). Agency reconsidered. Proceedings of DiGRA 2009: Breaking New Ground.", doi: "10.26503/dl.v2009i1.369" },
   vorderer2003: { cite: "Vorderer, P., Hartmann, T., & Klimmt, C. (2003). Explaining the enjoyment of playing video games: The role of competition. In D. Marinelli (Ed.), ICEC 2003: Proceedings of the Second International Conference on Entertainment Computing. Carnegie Mellon University / ACM.", url: "https://madoc.bib.uni-mannheim.de/50124" },
-  greitemeyer2010: { cite: "Greitemeyer, T., Osswald, S., & Brauer, M. (2010). Playing prosocial video games increases empathy and decreases schadenfreude. Emotion, 10(6), 796-802.", doi: "10.1037/a0020194" },
   depping2017: { cite: "Depping, A. E., & Mandryk, R. L. (2017). Cooperation and interdependence: How multiplayer games increase social closeness. Proceedings of CHI PLAY 2017, 449-461.", doi: "10.1145/3116595.3116639" },
   dormann2009: { cite: "Dormann, C., & Biddle, R. (2009). A review of humor for computer games: Play, laugh and more. Simulation & Gaming, 40(6), 802-824.", doi: "10.1177/1046878109341390" },
   hicks2019: { cite: "Hicks, K., Gerling, K., Dickinson, P., & Vanden Abeele, V. (2019). Juicy game design: Understanding the impact of visual embellishments on player experience. Proceedings of CHI PLAY 2019, 185-197.", doi: "10.1145/3311350.3347171" },
@@ -605,7 +620,28 @@ window.TOF_REFS = {
   oliver2010: { cite: "Oliver, M. B., & Bartsch, A. (2010). Appreciation as audience response: Exploring entertainment gratifications beyond hedonism. Human Communication Research, 36(1), 53-81.", doi: "10.1111/j.1468-2958.2009.01368.x" },
   oliver2016: { cite: "Oliver, M. B., Bowman, N. D., Woolley, J. K., Rogers, R., Sherrick, B. I., & Chung, M.-Y. (2016). Video games as meaningful entertainment experiences. Psychology of Popular Media Culture, 5(4), 390-405.", doi: "10.1037/ppm0000066" },
   daneels2021: { cite: "Daneels, R., Bowman, N. D., Possler, D., & Mekler, E. D. (2021). The 'eudaimonic experience': A scoping review of the concept in digital games research. Media and Communication, 9(2), 178-190.", doi: "10.17645/mac.v9i2.3824" },
-  cole2021: { cite: "Cole, T., & Gillies, M. (2021). Thinking and doing: Challenge, agency, and the eudaimonic experience in video games. Games and Culture, 16(2), 187-207.", doi: "10.1177/1555412019881536" }
+  cole2021: { cite: "Cole, T., & Gillies, M. (2021). Thinking and doing: Challenge, agency, and the eudaimonic experience in video games. Games and Culture, 16(2), 187-207.", doi: "10.1177/1555412019881536" },
+
+  // --- Competition, anger, revenge and schadenfreude (added in v2 of the model)
+  sepehr2018: { cite: "Sepehr, S., & Head, M. (2018). Understanding the role of competition in video gameplay satisfaction. Information & Management, 55(4), 407-421.", doi: "10.1016/j.im.2017.09.007" },
+  adachi2011: { cite: "Adachi, P. J. C., & Willoughby, T. (2011). The effect of video game competition and violence on aggressive behavior: Which characteristic has the greatest influence? Psychology of Violence, 1(4), 259-274.", doi: "10.1037/a0024908" },
+  carver2009: { cite: "Carver, C. S., & Harmon-Jones, E. (2009). Anger is an approach-related affect: Evidence and implications. Psychological Bulletin, 135(2), 183-204.", doi: "10.1037/a0013965" },
+  tamir2008: { cite: "Tamir, M., Mitchell, C., & Gross, J. J. (2008). Hedonic and instrumental motives in anger regulation. Psychological Science, 19(4), 324-328.", doi: "10.1111/j.1467-9280.2008.02088.x" },
+  ford2012: { cite: "Ford, B. Q., & Tamir, M. (2012). When getting angry is smart: Emotional preferences and emotional intelligence. Emotion, 12(4), 685-689.", doi: "10.1037/a0027149" },
+  przybylski2014: { cite: "Przybylski, A. K., Deci, E. L., Rigby, C. S., & Ryan, R. M. (2014). Competence-impeding electronic games and players' aggressive feelings, thoughts, and behaviors. Journal of Personality and Social Psychology, 106(3), 441-457.", doi: "10.1037/a0034820" },
+  moreau2024: { cite: "Moreau, A., Bethencourt, A., Payet, V., Turina, M., Moulinard, J., Chabrol, H., & Chauchard, E. (2024). Rage in video gaming, characteristics of loss of control among gamers: A qualitative study. Psychology of Popular Media, 13(3), 331-337.", doi: "10.1037/ppm0000481" },
+  bushman2002: { cite: "Bushman, B. J. (2002). Does venting anger feed or extinguish the flame? Catharsis, rumination, distraction, anger, and aggressive responding. Personality and Social Psychology Bulletin, 28(6), 724-731.", doi: "10.1177/0146167202289002" },
+  dequervain2004: { cite: "de Quervain, D. J.-F., Fischbacher, U., Treyer, V., Schellhammer, M., Schnyder, U., Buck, A., & Fehr, E. (2004). The neural basis of altruistic punishment. Science, 305(5688), 1254-1258.", doi: "10.1126/science.1100735" },
+  vandijk2005: { cite: "van Dijk, W. W., Ouwerkerk, J. W., Goslinga, S., & Nieweg, M. (2005). Deservingness and schadenfreude. Cognition and Emotion, 19(6), 933-939.", doi: "10.1080/02699930541000066" },
+  wang2019: { cite: "Wang, S., Lilienfeld, S. O., & Rochat, P. (2019). Schadenfreude deconstructed and reconstructed: A tripartite motivational model. New Ideas in Psychology, 52, 1-11.", doi: "10.1016/j.newideapsych.2018.09.002" },
+  smith2009: { cite: "Smith, R. H., Powell, C. A. J., Combs, D. J. Y., & Schurtz, D. R. (2009). Exploring the when and why of schadenfreude. Social and Personality Psychology Compass, 3(4), 530-546.", doi: "10.1111/j.1751-9004.2009.00181.x" },
+  cikara2011: { cite: "Cikara, M., Botvinick, M. M., & Fiske, S. T. (2011). Us versus them: Social identity shapes neural responses to intergroup competition and harm. Psychological Science, 22(3), 306-313.", doi: "10.1177/0956797610397667" },
+  gollwitzer2011: { cite: "Gollwitzer, M., Meder, M., & Schmitt, M. (2011). What gives victims satisfaction when they seek revenge? European Journal of Social Psychology, 41(3), 364-374.", doi: "10.1002/ejsp.782" },
+  chester2017: { cite: "Chester, D. S., & DeWall, C. N. (2017). Combating the sting of rejection with the pleasure of revenge: A new look at how emotion shapes aggression. Journal of Personality and Social Psychology, 112(3), 413-430.", doi: "10.1037/pspi0000080" },
+  carlsmith2008: { cite: "Carlsmith, K. M., Wilson, T. D., & Gilbert, D. T. (2008). The paradoxical consequences of revenge. Journal of Personality and Social Psychology, 95(6), 1316-1324.", doi: "10.1037/a0012165" },
+  raney2004: { cite: "Raney, A. A. (2004). Expanding disposition theory: Reconsidering character liking, moral evaluations, and enjoyment. Communication Theory, 14(4), 348-369.", doi: "10.1111/j.1468-2885.2004.tb00319.x" },
+  paul2015: { cite: "Paul, H. L., Bowman, N. D., & Banks, J. (2015). The enjoyment of griefing in online games. Journal of Gaming & Virtual Worlds, 7(3), 243-258.", doi: "10.1386/jgvw.7.3.243_1" },
+  hartmann2010: { cite: "Hartmann, T., & Vorderer, P. (2010). It's okay to shoot a character: Moral disengagement in violent video games. Journal of Communication, 60(1), 94-119.", doi: "10.1111/j.1460-2466.2009.01459.x" }
 };
 
 </script>
@@ -613,7 +649,7 @@ window.TOF_REFS = {
 /* ---- js/model.js ---- */
 /* Theory of Fun: the emotion model.
  *
- * 16 axes arranged as 8 opposing pairs. Axis i sits directly across from axis i + 8.
+ * 18 axes arranged as 9 opposing pairs. Axis i sits directly across from axis i + N/2.
  * Every definition, lever and sign below is written in our own words. The `sources`
  * arrays point at keys in js/references.js, and every key there is a checked source.
  *
@@ -638,7 +674,7 @@ window.TOF_REFS = {
     }
   };
 
-  // Order matters: index i is opposite index i + 8. Clockwise from the top.
+  // Order matters: index i is opposite index i + N/2. Clockwise from the top.
   var AXES = [
     {
       id: "excitement", name: "Excitement", aka: "thrill, rush, adrenaline",
@@ -689,7 +725,7 @@ window.TOF_REFS = {
       shadow: true, pair: "fiero", pairType: "arc", pairName: "Challenge arc",
       pairWhy: "Fiero is frustration overcome. The feeling of triumph is roughly proportional to how real the struggle was.",
       lineage: "Added. Lazzaro's Hard Fun pairs it with fiero, and research on failure in games shows that struggle enables later enjoyment.",
-      definition: "Feeling blocked from a goal by failing, not understanding, or not being able to execute. In the right form (fair, readable and learnable) it is the fuel of challenge and the precondition for fiero. In the wrong form (unclear goals, bad controls, randomness that feels unfair) it drives people to quit. Rate the challenge kind here, and note interface or controls frustration separately.",
+      definition: "Feeling blocked from a goal by failing, not understanding, or not being able to execute. In the right form (fair, readable and learnable) it is the fuel of challenge and the precondition for fiero. In the wrong form (unclear goals, bad controls, randomness that feels unfair) it drives people to quit. Rate the challenge kind here, and note interface or controls frustration separately. If the player starts blaming someone (an opponent, a boss, the designer) rather than the difficulty, frustration has turned into Anger. Rate that too.",
       levers: [
         "Difficulty a little above the player's current skill, rising as they improve.",
         "Fair, readable failure: telegraphed attacks and an obvious cause of death.",
@@ -707,26 +743,48 @@ window.TOF_REFS = {
       sources: ["lazzaro2004", "petralito2017", "juul2013", "gilleade2004", "denisova2020"]
     },
     {
-      id: "rivalry", name: "Rivalry", aka: "competition, one-upmanship, schadenfreude",
-      shadow: false, pair: "connection", pairType: "spectrum", pairName: "Social stance",
-      pairWhy: "Playing against others versus playing with them. Many games mix both (team versus team), but each moment usually leans one way.",
-      lineage: "Absorbs Ekman's schadenfreude (taking pleasure in a rival's misfortune).",
-      definition: "The pleasure of measuring yourself against someone else: wanting to beat them, the satisfaction of doing it, and the guilty grin when a rival slips. In single-player games this can point at AI rivals, ghosts or leaderboards. If there is no one to compare against, leave it unrated.",
+      id: "anger", name: "Anger", aka: "grudge, outrage, indignation, rage",
+      shadow: true, pair: "payback", pairType: "arc", pairName: "Grudge arc",
+      pairWhy: "Payback is anger resolved. Revenge and comeuppance only feel sweet when there is a real grievance first, and anger gives way to satisfaction when the offender gets what they deserve.",
+      lineage: "Added. It isn't enjoyable in itself, but games deliberately make players angry at villains, nemeses and rivals to fuel the payoff.",
+      definition: "The hot sense that someone has wronged you or is in your way unfairly, with an urge to strike back. It differs from Frustration in where it points: frustration is about being blocked by difficulty, while anger is aimed at someone you blame, such as a betraying character, a taunting boss or an opponent who humiliated you. Anger is an approach emotion: it pushes people toward the target rather than away, which is why it can energise play. It can also tip into the loss of control gamers call \"rage\".",
       levers: [
-        "Visible comparison: scores, leaderboards, kill feeds, race positions.",
-        "Direct interference: sabotage, steals and blocking.",
-        "Comeback mechanics that keep matches close, so both sides stay invested.",
-        "Short rounds with instant rematches.",
-        "Expressive tools for taunting and celebrating (emotes, kill cams)."
+        "A villain who wrongs the player personally: betrayal, taking something they care about, mocking them.",
+        "Nemeses and rivals that remember and taunt the player, so the grudge has a name and a face.",
+        "Injustice the player witnesses in the story, with a promise that it can be answered.",
+        "Unfairness aimed at the character, not the player. A rigged fight in the story builds a grudge. A rigged fight in the mechanics just builds frustration with the game.",
+        "Keep the payoff reachable. Anger with no outlet curdles into quitting."
       ],
       signs: [
-        "Trash talk, glancing at an opponent's screen.",
-        "Cheering at others' mistakes (schadenfreude).",
-        "Demanding a rematch straight away.",
-        "Heated reactions to losing, which tip into negativity if the loss felt unfair."
+        "Insulting the character, or saying \"I'm going to get you\".",
+        "Clenched jaw, hammering inputs, leaning in aggressively.",
+        "Choosing the confrontational option, and seeking the target out.",
+        "Too much: blaming the game itself, toxic chat, or rage-quitting. That is loss of control, not a grudge with somewhere to go."
       ],
-      evidence: "Lazzaro (2004) lists competition, and the schadenfreude it produces, under her People Factor. Vorderer, Hartmann & Klimmt (2003) examine competition as an explanation for game enjoyment; we could not access its full text to confirm specific results. Schadenfreude is on Ekman's list, and Greitemeyer et al. (2010) show it can be measured after play. Evidence on schadenfreude as a design goal is thin, so treat that part as practitioner knowledge.",
-      sources: ["vorderer2003", "ekmanBlog", "lazzaro2004", "greitemeyer2010"]
+      evidence: "Carver & Harmon-Jones (2009) review evidence that anger is approach-motivated. Tamir, Mitchell & Gross (2008) found people chose to make themselves angrier before a confrontational task, and anger improved their performance on it. Ford & Tamir (2012) link preferring useful anger to emotional intelligence. On the risk side, Przybylski et al. (2014) found play that thwarts competence raises aggressive feelings, and Moreau et al. (2024) describe gamer \"rage\" as frustration-driven loss of control. Venting does not drain anger (Bushman, 2002), so the satisfaction comes from resolution (Payback), not from venting.",
+      sources: ["carver2009", "tamir2008", "ford2012", "przybylski2014", "moreau2024", "bushman2002"]
+    },
+    {
+      id: "rivalry", name: "Rivalry", aka: "competition, one-upmanship, bragging rights",
+      shadow: false, pair: "connection", pairType: "spectrum", pairName: "Social stance",
+      pairWhy: "Playing against others versus playing with them. Many games mix both (team versus team), but each moment usually leans one way.",
+      lineage: "Added. Ekman's schadenfreude used to sit here, but it now has its own axis, Payback, because research separates the drive to compete from pleasure in another's misfortune.",
+      definition: "The pull of measuring yourself against someone else: sizing them up, striving to outdo them, and the satisfaction of coming out ahead. It's about the contest itself. Enjoying an opponent's suffering or comeuppance is a different feeling, rated on Payback. In single-player games this can point at AI rivals, ghosts or leaderboards. If there is no one to compare against, leave it unrated.",
+      levers: [
+        "Visible comparison: scores, leaderboards, kill feeds, race positions.",
+        "Evenly matched opponents (matchmaking, handicaps, comeback mechanics), so every match feels winnable.",
+        "Direct interaction: contesting the same resources, blocking, outplaying each other.",
+        "Short rounds with instant rematches, so a loss turns into \"one more\".",
+        "Stakes that persist: ranks, records, named rivals who remember previous matches."
+      ],
+      signs: [
+        "Glancing at an opponent's screen or score.",
+        "Trash talk and bragging, and checking the leaderboard after a run.",
+        "Demanding a rematch straight away.",
+        "Heated reactions to losing. If the heat turns into blaming the opponent, rate Anger as well."
+      ],
+      evidence: "Sepehr & Head (2018) found that how competitive a game feels strongly predicts flow and satisfaction. Lazzaro (2004) lists competition under her People Factor. Vorderer, Hartmann & Klimmt (2003) examine competition as an explanation of enjoyment, but we could not access its full text to confirm specific results. Adachi & Willoughby (2011) found competitiveness, more than violence, raised aggressive behaviour after play, which is why Anger sits next to Rivalry on the chart.",
+      sources: ["sepehr2018", "lazzaro2004", "vorderer2003", "adachi2011"]
     },
     {
       id: "sadness", name: "Sadness", aka: "poignancy, grief, melancholy, being moved",
@@ -884,6 +942,29 @@ window.TOF_REFS = {
       sources: ["ekmanBlog", "lazzaro2004", "petralito2017", "juul2013"]
     },
     {
+      id: "payback", name: "Payback", aka: "revenge, comeuppance, schadenfreude, gloating",
+      shadow: false, pair: "anger", pairType: "arc", pairName: "Grudge arc",
+      pairWhy: "The payoff end of the grudge arc. The sweetness of payback depends on how real the grievance felt.",
+      lineage: "Gives Ekman's schadenfreude its own axis, widened to include revenge (causing the comeuppance yourself, not just watching it happen).",
+      definition: "The dark-sweet satisfaction when someone who had it coming gets what they deserve, whether you deliver it (revenge) or fate does (schadenfreude). Research describes schadenfreude in three forms: justice (the misfortune is deserved), rivalry (a rival's failure is your gain), and aggression (enjoying someone's suffering for its own sake). Revenge feels most satisfying when the offender understands it is coming back to them, and less so when it is just more harm.",
+      levers: [
+        "A grievance first (see Anger). Payback without a wrong is just violence.",
+        "Make the target know: a face-to-face confrontation, the villain recognising the player, a kill cam or replay the opponent sees.",
+        "Poetic justice: turn the enemy's own weapon, trap or scheme against them.",
+        "Decisive closure. A final, proportionate reckoning lets the player move on, while endless punishment tends to keep the grudge alive.",
+        "Frame it as just. A clearly deserved target and a righteous cause reduce the guilt that would otherwise sour the moment.",
+        "In multiplayer, reward payback on players who had it coming (bounties on cheaters or griefers) and limit tools that let people enjoy hurting others for its own sake."
+      ],
+      signs: [
+        "\"That's for...!\", an evil laugh, a satisfied grin.",
+        "Gloating, taunt emotes, rewatching the replay.",
+        "\"He deserved that\", or telling others how they got even.",
+        "Too much: cruelty toward people who didn't deserve it (griefing). That is aggression-type pleasure and usually harms other players' experience."
+      ],
+      evidence: "de Quervain et al. (2004) found that punishing people who broke trust engaged reward-related brain areas. Schadenfreude rises when a misfortune is deserved (van Dijk et al., 2005) and has justice, rivalry and aggression forms (Wang, Lilienfeld & Rochat, 2019; Smith et al., 2009). Rival-team failures activate reward areas in fans (Cikara, Botvinick & Fiske, 2011). Revenge satisfies when the offender understands it as a response (Gollwitzer, Meder & Schmitt, 2011). It can repair mood (Chester & DeWall, 2017), but people mispredict how it will feel and punishing can prolong rumination (Carlsmith, Wilson & Gilbert, 2008). Disposition theory explains enjoyment of disliked characters' downfall (Raney, 2004), and fighting for a just purpose reduced players' guilt in a violent game (Hartmann & Vorderer, 2010). Paul, Bowman & Banks (2015) found griefers enjoy disrupting others. Direct studies of revenge as a game design goal are scarce, so the levers are an extrapolation.",
+      sources: ["dequervain2004", "vandijk2005", "wang2019", "smith2009", "cikara2011", "gollwitzer2011", "chester2017", "carlsmith2008", "raney2004", "hartmann2010", "paul2015", "ekmanBlog", "lazzaro2004"]
+    },
+    {
       id: "connection", name: "Connection", aka: "belonging, teamwork, gratitude, naches",
       shadow: false, pair: "rivalry", pairType: "spectrum", pairName: "Social stance",
       pairWhy: "Playing with others versus against them.",
@@ -1014,22 +1095,32 @@ window.TOF_REFS = {
   ];
 
   // Illustrative target shapes. These are OUR starting points for discussion,
-  // not research findings. Order follows AXES.
-  var PRESET_ORDER = ["excitement", "tension", "frustration", "rivalry", "sadness", "meaning", "wonder", "curiosity",
-                      "calm", "relief", "fiero", "connection", "amusement", "sensation", "agency", "mastery"];
-  function preset(arr) { var o = {}; PRESET_ORDER.forEach(function (id, i) { o[id] = arr[i]; }); return o; }
+  // not research findings. Unlisted axes are left blank (no target).
   var PRESETS = [
-    { id: "cozy",      name: "Cozy / life-sim",         values: preset([3, 1, 2, 1, 3, 5, 5, 6, 10, 3, 3, 7, 6, 8, 7, 5]) },
-    { id: "horror",    name: "Horror / survival",       values: preset([6, 10, 4, 1, 4, 4, 4, 7, 2, 8, 5, 2, 2, 7, 4, 4]) },
-    { id: "souls",     name: "Hard action / soulslike", values: preset([7, 7, 7, 2, 4, 4, 7, 6, 2, 7, 10, 3, 2, 7, 5, 9]) },
-    { id: "party",     name: "Party / versus",          values: preset([9, 4, 3, 9, 1, 1, 2, 3, 2, 4, 7, 8, 10, 7, 4, 4]) },
-    { id: "narrative", name: "Narrative / story-led",   values: preset([4, 5, 2, 1, 8, 10, 7, 8, 5, 5, 3, 7, 4, 6, 6, 3]) },
-    { id: "sandbox",   name: "Sandbox / toy",           values: preset([5, 2, 3, 2, 1, 3, 6, 9, 6, 2, 5, 4, 8, 9, 10, 6]) },
-    { id: "full",      name: "Everything at 10 (circle)", values: preset([10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]) }
+    { id: "cozy", name: "Cozy / life-sim", values: { excitement: 3, tension: 1, frustration: 2, anger: 1, rivalry: 1, sadness: 3, meaning: 5, wonder: 5, curiosity: 6,
+      calm: 10, relief: 3, fiero: 3, payback: 1, connection: 7, amusement: 6, sensation: 8, agency: 7, mastery: 5 } },
+    { id: "horror", name: "Horror / survival", values: { excitement: 6, tension: 10, frustration: 4, anger: 3, rivalry: 1, sadness: 4, meaning: 4, wonder: 4, curiosity: 7,
+      calm: 2, relief: 8, fiero: 5, payback: 4, connection: 2, amusement: 2, sensation: 7, agency: 4, mastery: 4 } },
+    { id: "souls", name: "Hard action / soulslike", values: { excitement: 7, tension: 7, frustration: 7, anger: 6, rivalry: 2, sadness: 4, meaning: 4, wonder: 7, curiosity: 6,
+      calm: 2, relief: 7, fiero: 10, payback: 7, connection: 3, amusement: 2, sensation: 7, agency: 5, mastery: 9 } },
+    { id: "party", name: "Party / versus", values: { excitement: 9, tension: 4, frustration: 3, anger: 4, rivalry: 9, sadness: 1, meaning: 1, wonder: 2, curiosity: 3,
+      calm: 2, relief: 4, fiero: 7, payback: 8, connection: 8, amusement: 10, sensation: 7, agency: 4, mastery: 4 } },
+    { id: "revenge", name: "Revenge story / action", values: { excitement: 8, tension: 6, frustration: 4, anger: 8, rivalry: 3, sadness: 6, meaning: 6, wonder: 5, curiosity: 5,
+      calm: 2, relief: 6, fiero: 8, payback: 10, connection: 4, amusement: 3, sensation: 8, agency: 6, mastery: 6 } },
+    { id: "narrative", name: "Narrative / story-led", values: { excitement: 4, tension: 5, frustration: 2, anger: 4, rivalry: 1, sadness: 8, meaning: 10, wonder: 7, curiosity: 8,
+      calm: 5, relief: 5, fiero: 3, payback: 4, connection: 7, amusement: 4, sensation: 6, agency: 6, mastery: 3 } },
+    { id: "sandbox", name: "Sandbox / toy", values: { excitement: 5, tension: 2, frustration: 3, anger: 1, rivalry: 2, sadness: 1, meaning: 3, wonder: 6, curiosity: 9,
+      calm: 6, relief: 2, fiero: 5, payback: 2, connection: 4, amusement: 8, sensation: 9, agency: 10, mastery: 6 } },
+    { id: "full", name: "Everything at 10 (circle)", values: null }
   ];
 
   // Sanity checks run at load: opposites must be exactly N/2 apart and symmetric.
   var N = AXES.length;
+  PRESETS.forEach(function (p) {
+    if (!p.values) { p.values = {}; AXES.forEach(function (a) { p.values[a.id] = 10; }); }
+    AXES.forEach(function (a) { if (p.values[a.id] == null) throw new Error("Preset " + p.id + " is missing " + a.id); });
+  });
+  if (N % 2) throw new Error("Model error: the axis count must be even so every axis has an opposite");
   AXES.forEach(function (a, i) {
     var opp = AXES[(i + N / 2) % N];
     if (opp.id !== a.pair || opp.pair !== a.id) {
@@ -1038,7 +1129,7 @@ window.TOF_REFS = {
   });
 
   window.TOF_MODEL = {
-    version: "tof-16-v1",
+    version: "tof-18-v2",
     AXES: AXES,
     OUTCOMES: OUTCOMES,
     PAIR_TYPES: PAIR_TYPES,
@@ -1337,6 +1428,19 @@ window.TOF_REFS = {
       }
     } catch (e) { /* ignore */ }
     if (!draft.game && store.ui.lastGame) draft.game = store.ui.lastGame;
+    migrateTargets();
+  }
+  // Targets created from a preset under an older model version lack the newer axes
+  // (e.g. Anger and Payback, added in tof-18-v2). Fill those in from the same preset;
+  // custom targets are left alone (a blank axis simply has no target).
+  function migrateTargets() {
+    Object.keys(store.games).forEach(function (g) {
+      var gm = store.games[g];
+      if (!gm || !gm.target || !gm.preset) return;
+      var pr = M.PRESETS.find(function (x) { return x.id === gm.preset; });
+      if (!pr) return;
+      AXES.forEach(function (a) { if (gm.target[a.id] == null) gm.target[a.id] = pr.values[a.id]; });
+    });
   }
   function persist() {
     try {
@@ -1473,6 +1577,12 @@ window.TOF_REFS = {
       series.push({
         kind: "average", label: "Average of " + ov.length + " ticked", color: th.text,
         ratings: averageOf(ov), dash: [1, 0], lineWidth: 1.5, points: false
+      });
+    }
+    if (sharedView) {
+      series.push({
+        kind: "shared", label: "Shared link: " + playtestLabel(sharedView) + " (" + playtestSub(sharedView) + ")", color: seriesColor(5),
+        ratings: sharedView.ratings, dash: [3, 3], points: true, lineWidth: 2.25
       });
     }
     var cur = seriesColor(0);
@@ -1642,6 +1752,7 @@ window.TOF_REFS = {
     if (s.kind === "current") return loadedId ? "Loaded playtest" : "This playtest";
     if (s.kind === "target") return "Target";
     if (s.kind === "average") return "Average";
+    if (s.kind === "shared") return "Shared link";
     return s.label.length > 34 ? s.label.slice(0, 33) + "…" : s.label;
   }
 
@@ -2030,11 +2141,11 @@ window.TOF_REFS = {
     }
     $("#model-body").innerHTML =
       '<h2 id="model-title">How the model works</h2>' +
-      "<p>The chart has <strong>16 axes in 8 opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (1 = barely, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
-      "<p><strong>Negative emotions are first-class axes</strong> (◆ Shadow emotions: Tension, Frustration, Sadness). Games research shows players seek and enjoy experiences built on fear, struggle and sadness, so the chart treats them as ingredients to design, not defects to minimise. Two pairs are <em>arcs</em>: Tension → Relief and Frustration → Fiero sit across from each other because the payoff needs the setup. A horror game or a soulslike should stretch along those diameters.</p>" +
+      "<p>The chart has <strong>" + N + " axes in " + (N / 2) + " opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (1 = barely, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
+      "<p><strong>Negative emotions are first-class axes</strong> (◆ shadow emotions: " + AXES.filter(function (a) { return a.shadow; }).map(function (a) { return a.name; }).join(", ") + "). Games research shows players seek and enjoy experiences built on fear, struggle, grudges and sadness, so the chart treats them as ingredients to design, not defects to minimise. Three pairs are <em>arcs</em> whose payoff needs the setup: Tension → Relief, Frustration → Fiero and Anger → Payback sit directly across from each other. A horror game, a soulslike or a revenge story should stretch along those diameters.</p>" +
       "<p><strong>Bigger is not better.</strong> Enjoyment of fear, for example, peaks at moderate levels. Set a <em>target shape</em> for your game (start from an illustrative preset or drag your own) and judge playtests by how well they match it. Overall fun and absorption are rated separately, so you can learn which shapes your testers actually enjoy.</p>" +
       '<table class="pairs-table"><thead><tr><th>Pair</th><th>One end</th><th></th><th>Other end</th><th>Why they are paired</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-      '<p class="hint">Changes from Paul Ekman\'s sixteen enjoyable emotions: taste and smell are cut; visual, auditory and tactile pleasure are merged into Sensation; contentment becomes Calm; naches and gratitude fold into Connection; schadenfreude into Rivalry; elevation into Meaning; ecstasy is dropped (rare and hard to tell apart from peak Fiero, Wonder or Absorption). Added from games research: Tension, Frustration, Sadness, Curiosity, Mastery, Agency, Rivalry and Meaning. The README explains each decision with references.</p>';
+      '<p class="hint">Changes from Paul Ekman&rsquo;s sixteen enjoyable emotions: taste and smell are cut; visual, auditory and tactile pleasure are merged into Sensation; contentment becomes Calm; naches and gratitude fold into Connection; elevation into Meaning; schadenfreude gets its own axis, Payback, widened to include revenge; ecstasy is dropped (rare and hard to tell apart from peak Fiero, Wonder or Absorption). Added from games research: Tension, Frustration, Anger, Sadness, Curiosity, Mastery, Agency, Rivalry and Meaning. The README explains each decision with references.</p>';
     $all("#model-body .chip").forEach(function (b) {
       b.addEventListener("click", function () { $("#model-dialog").close(); openInfo(b.getAttribute("data-id")); });
     });
@@ -2260,7 +2371,94 @@ window.TOF_REFS = {
     if (added) selectTab("saved");
     return added > 0;
   }
+  // ---------------------------------------------------------------- share links
+  // A share link carries one playtest (and the game's target) in the URL fragment, which
+  // browsers never send to the server. Opening it shows the playtest as an overlay with a
+  // one-click "add to my playtests".
+  var HOSTED_URL = "https://mahirnav.github.io/TheoryOfFun/";
+  var sharedView = null, sharedTarget = null;
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    return decodeURIComponent(escape(atob(str)));
+  }
+  function shareLink() {
+    var rated = Object.keys(draft.ratings).length;
+    if (!rated) return null;
+    var payload = {
+      f: "tof", v: 1, m: M.version, i: loadedId || undefined,
+      g: currentGame() || "Untitled game", b: draft.build || "", t: draft.tester || "", d: draft.date || "",
+      n: (draft.notes || "").slice(0, 280), r: draft.ratings, o: draft.outcomes,
+      tg: gameTarget() || undefined
+    };
+    var base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : HOSTED_URL;
+    return base + "#share=" + b64urlEncode(JSON.stringify(payload));
+  }
+  function copyShareLink() {
+    var url = shareLink();
+    if (!url) { toast("Rate at least one emotion first. The link shares the playtest in the Rate panel."); return; }
+    var done = function () { toast("Link copied (" + url.length + " characters). Anyone who opens it sees this playtest and can add it to theirs."); };
+    var fail = function () { window.prompt("Copy this link:", url); };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopyText(url) ? done() : fail(); });
+    } else if (fallbackCopyText(url)) done(); else fail();
+    window.__tofLastLink = url;
+  }
+  function readShareFromHash() {
+    var m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash || "");
+    if (!m) return;
+    try {
+      var data = JSON.parse(b64urlDecode(m[1]));
+      if (!data || data.f !== "tof") throw new Error("not a Theory of Fun link");
+      var p = validatePlaytest({ id: data.i, game: data.g, build: data.b, tester: data.t, date: data.d, notes: data.n, ratings: data.r, outcomes: data.o, model: data.m });
+      if (!p) throw new Error("no ratings");
+      sharedView = p;
+      sharedTarget = data.tg || null;
+      var bn = $("#share-banner");
+      $("#share-banner-text").textContent = "Viewing a shared playtest: " + playtestLabel(p) + " \u2014 " + playtestSub(p) + ". It's drawn as a dotted overlay.";
+      bn.hidden = false;
+      var exists = store.playtests.some(function (x) { return x.id === p.id; });
+      $("#btn-share-add").hidden = exists;
+      if (exists) $("#share-banner-text").textContent += " (You already have it saved.)";
+    } catch (e) {
+      toast("That share link couldn't be read. It may have been cut off when it was pasted.", 4200);
+    }
+  }
+  function closeShare() {
+    sharedView = null; sharedTarget = null;
+    $("#share-banner").hidden = true;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+    renderLegend(); render();
+  }
+  function addShared() {
+    if (!sharedView) return;
+    var p = sharedView;
+    if (!store.playtests.some(function (x) { return x.id === p.id; })) store.playtests.unshift(p);
+    var gm = ensureGame(p.game);
+    if (!gm.target && sharedTarget) {
+      var t = {};
+      AXES.forEach(function (a) { var c = clampRating(sharedTarget[a.id]); if (sharedTarget[a.id] != null && c != null) t[a.id] = c; });
+      gm.target = Object.keys(t).length ? t : null;
+    }
+    var ids = checkedIds().filter(function (x) { return x !== p.id; });
+    ids.unshift(p.id);
+    store.ui.checked = ids.slice(0, MAX_OVERLAYS);
+    if (!currentGame()) { draft.game = p.game; store.ui.lastGame = p.game; persistDraft(); }
+    persist();
+    toast("Added " + playtestLabel(p) + " to your playtests and ticked it for comparison.");
+    closeShare();
+    syncFields(); syncPresetSelect(); renderSaved(); renderLegend(); render();
+  }
+
   function bindShare() {
+    $("#btn-copy-link").addEventListener("click", copyShareLink);
+    $("#btn-copy-link-2").addEventListener("click", copyShareLink);
+    $("#btn-share-add").addEventListener("click", addShared);
+    $("#btn-share-close").addEventListener("click", closeShare);
+    window.addEventListener("hashchange", function () { readShareFromHash(); renderLegend(); render(); });
     $("#btn-export-json").addEventListener("click", exportJSON);
     $("#btn-copy-json").addEventListener("click", copyJSON);
     $("#btn-import-text").addEventListener("click", function () {
@@ -2346,6 +2544,7 @@ window.TOF_REFS = {
       if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
     }
 
+    readShareFromHash();
     syncFields();
     syncPresetSelect();
     syncEditTargetUI();
@@ -2360,7 +2559,7 @@ window.TOF_REFS = {
       getStore: function () { return JSON.parse(JSON.stringify(store)); },
       getDraft: function () { return JSON.parse(JSON.stringify(draft)); },
       setRating: function (id, v) { var i = AXES.findIndex(function (a) { return a.id === id; }); if (i >= 0) setRating(i, v); },
-      importData: importData, exportPayload: exportPayload, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
+      importData: importData, exportPayload: exportPayload, shareLink: shareLink, addShared: addShared, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
     };
   }
 

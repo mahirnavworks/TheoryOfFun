@@ -57,6 +57,19 @@
       }
     } catch (e) { /* ignore */ }
     if (!draft.game && store.ui.lastGame) draft.game = store.ui.lastGame;
+    migrateTargets();
+  }
+  // Targets created from a preset under an older model version lack the newer axes
+  // (e.g. Anger and Payback, added in tof-18-v2). Fill those in from the same preset;
+  // custom targets are left alone (a blank axis simply has no target).
+  function migrateTargets() {
+    Object.keys(store.games).forEach(function (g) {
+      var gm = store.games[g];
+      if (!gm || !gm.target || !gm.preset) return;
+      var pr = M.PRESETS.find(function (x) { return x.id === gm.preset; });
+      if (!pr) return;
+      AXES.forEach(function (a) { if (gm.target[a.id] == null) gm.target[a.id] = pr.values[a.id]; });
+    });
   }
   function persist() {
     try {
@@ -193,6 +206,12 @@
       series.push({
         kind: "average", label: "Average of " + ov.length + " ticked", color: th.text,
         ratings: averageOf(ov), dash: [1, 0], lineWidth: 1.5, points: false
+      });
+    }
+    if (sharedView) {
+      series.push({
+        kind: "shared", label: "Shared link: " + playtestLabel(sharedView) + " (" + playtestSub(sharedView) + ")", color: seriesColor(5),
+        ratings: sharedView.ratings, dash: [3, 3], points: true, lineWidth: 2.25
       });
     }
     var cur = seriesColor(0);
@@ -362,6 +381,7 @@
     if (s.kind === "current") return loadedId ? "Loaded playtest" : "This playtest";
     if (s.kind === "target") return "Target";
     if (s.kind === "average") return "Average";
+    if (s.kind === "shared") return "Shared link";
     return s.label.length > 34 ? s.label.slice(0, 33) + "…" : s.label;
   }
 
@@ -750,11 +770,11 @@
     }
     $("#model-body").innerHTML =
       '<h2 id="model-title">How the model works</h2>' +
-      "<p>The chart has <strong>16 axes in 8 opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (1 = barely, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
-      "<p><strong>Negative emotions are first-class axes</strong> (◆ Shadow emotions: Tension, Frustration, Sadness). Games research shows players seek and enjoy experiences built on fear, struggle and sadness, so the chart treats them as ingredients to design, not defects to minimise. Two pairs are <em>arcs</em>: Tension → Relief and Frustration → Fiero sit across from each other because the payoff needs the setup. A horror game or a soulslike should stretch along those diameters.</p>" +
+      "<p>The chart has <strong>" + N + " axes in " + (N / 2) + " opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (1 = barely, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
+      "<p><strong>Negative emotions are first-class axes</strong> (◆ shadow emotions: " + AXES.filter(function (a) { return a.shadow; }).map(function (a) { return a.name; }).join(", ") + "). Games research shows players seek and enjoy experiences built on fear, struggle, grudges and sadness, so the chart treats them as ingredients to design, not defects to minimise. Three pairs are <em>arcs</em> whose payoff needs the setup: Tension → Relief, Frustration → Fiero and Anger → Payback sit directly across from each other. A horror game, a soulslike or a revenge story should stretch along those diameters.</p>" +
       "<p><strong>Bigger is not better.</strong> Enjoyment of fear, for example, peaks at moderate levels. Set a <em>target shape</em> for your game (start from an illustrative preset or drag your own) and judge playtests by how well they match it. Overall fun and absorption are rated separately, so you can learn which shapes your testers actually enjoy.</p>" +
       '<table class="pairs-table"><thead><tr><th>Pair</th><th>One end</th><th></th><th>Other end</th><th>Why they are paired</th></tr></thead><tbody>' + rows + "</tbody></table>" +
-      '<p class="hint">Changes from Paul Ekman\'s sixteen enjoyable emotions: taste and smell are cut; visual, auditory and tactile pleasure are merged into Sensation; contentment becomes Calm; naches and gratitude fold into Connection; schadenfreude into Rivalry; elevation into Meaning; ecstasy is dropped (rare and hard to tell apart from peak Fiero, Wonder or Absorption). Added from games research: Tension, Frustration, Sadness, Curiosity, Mastery, Agency, Rivalry and Meaning. The README explains each decision with references.</p>';
+      '<p class="hint">Changes from Paul Ekman&rsquo;s sixteen enjoyable emotions: taste and smell are cut; visual, auditory and tactile pleasure are merged into Sensation; contentment becomes Calm; naches and gratitude fold into Connection; elevation into Meaning; schadenfreude gets its own axis, Payback, widened to include revenge; ecstasy is dropped (rare and hard to tell apart from peak Fiero, Wonder or Absorption). Added from games research: Tension, Frustration, Anger, Sadness, Curiosity, Mastery, Agency, Rivalry and Meaning. The README explains each decision with references.</p>';
     $all("#model-body .chip").forEach(function (b) {
       b.addEventListener("click", function () { $("#model-dialog").close(); openInfo(b.getAttribute("data-id")); });
     });
@@ -980,7 +1000,94 @@
     if (added) selectTab("saved");
     return added > 0;
   }
+  // ---------------------------------------------------------------- share links
+  // A share link carries one playtest (and the game's target) in the URL fragment, which
+  // browsers never send to the server. Opening it shows the playtest as an overlay with a
+  // one-click "add to my playtests".
+  var HOSTED_URL = "https://mahirnav.github.io/TheoryOfFun/";
+  var sharedView = null, sharedTarget = null;
+  function b64urlEncode(str) {
+    return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(str) {
+    str = str.replace(/-/g, "+").replace(/_/g, "/");
+    while (str.length % 4) str += "=";
+    return decodeURIComponent(escape(atob(str)));
+  }
+  function shareLink() {
+    var rated = Object.keys(draft.ratings).length;
+    if (!rated) return null;
+    var payload = {
+      f: "tof", v: 1, m: M.version, i: loadedId || undefined,
+      g: currentGame() || "Untitled game", b: draft.build || "", t: draft.tester || "", d: draft.date || "",
+      n: (draft.notes || "").slice(0, 280), r: draft.ratings, o: draft.outcomes,
+      tg: gameTarget() || undefined
+    };
+    var base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : HOSTED_URL;
+    return base + "#share=" + b64urlEncode(JSON.stringify(payload));
+  }
+  function copyShareLink() {
+    var url = shareLink();
+    if (!url) { toast("Rate at least one emotion first. The link shares the playtest in the Rate panel."); return; }
+    var done = function () { toast("Link copied (" + url.length + " characters). Anyone who opens it sees this playtest and can add it to theirs."); };
+    var fail = function () { window.prompt("Copy this link:", url); };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(done).catch(function () { fallbackCopyText(url) ? done() : fail(); });
+    } else if (fallbackCopyText(url)) done(); else fail();
+    window.__tofLastLink = url;
+  }
+  function readShareFromHash() {
+    var m = /[#&]share=([A-Za-z0-9_-]+)/.exec(location.hash || "");
+    if (!m) return;
+    try {
+      var data = JSON.parse(b64urlDecode(m[1]));
+      if (!data || data.f !== "tof") throw new Error("not a Theory of Fun link");
+      var p = validatePlaytest({ id: data.i, game: data.g, build: data.b, tester: data.t, date: data.d, notes: data.n, ratings: data.r, outcomes: data.o, model: data.m });
+      if (!p) throw new Error("no ratings");
+      sharedView = p;
+      sharedTarget = data.tg || null;
+      var bn = $("#share-banner");
+      $("#share-banner-text").textContent = "Viewing a shared playtest: " + playtestLabel(p) + " \u2014 " + playtestSub(p) + ". It's drawn as a dotted overlay.";
+      bn.hidden = false;
+      var exists = store.playtests.some(function (x) { return x.id === p.id; });
+      $("#btn-share-add").hidden = exists;
+      if (exists) $("#share-banner-text").textContent += " (You already have it saved.)";
+    } catch (e) {
+      toast("That share link couldn't be read. It may have been cut off when it was pasted.", 4200);
+    }
+  }
+  function closeShare() {
+    sharedView = null; sharedTarget = null;
+    $("#share-banner").hidden = true;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* ignore */ }
+    renderLegend(); render();
+  }
+  function addShared() {
+    if (!sharedView) return;
+    var p = sharedView;
+    if (!store.playtests.some(function (x) { return x.id === p.id; })) store.playtests.unshift(p);
+    var gm = ensureGame(p.game);
+    if (!gm.target && sharedTarget) {
+      var t = {};
+      AXES.forEach(function (a) { var c = clampRating(sharedTarget[a.id]); if (sharedTarget[a.id] != null && c != null) t[a.id] = c; });
+      gm.target = Object.keys(t).length ? t : null;
+    }
+    var ids = checkedIds().filter(function (x) { return x !== p.id; });
+    ids.unshift(p.id);
+    store.ui.checked = ids.slice(0, MAX_OVERLAYS);
+    if (!currentGame()) { draft.game = p.game; store.ui.lastGame = p.game; persistDraft(); }
+    persist();
+    toast("Added " + playtestLabel(p) + " to your playtests and ticked it for comparison.");
+    closeShare();
+    syncFields(); syncPresetSelect(); renderSaved(); renderLegend(); render();
+  }
+
   function bindShare() {
+    $("#btn-copy-link").addEventListener("click", copyShareLink);
+    $("#btn-copy-link-2").addEventListener("click", copyShareLink);
+    $("#btn-share-add").addEventListener("click", addShared);
+    $("#btn-share-close").addEventListener("click", closeShare);
+    window.addEventListener("hashchange", function () { readShareFromHash(); renderLegend(); render(); });
     $("#btn-export-json").addEventListener("click", exportJSON);
     $("#btn-copy-json").addEventListener("click", copyJSON);
     $("#btn-import-text").addEventListener("click", function () {
@@ -1066,6 +1173,7 @@
       if (mq.addEventListener) mq.addEventListener("change", onChange); else if (mq.addListener) mq.addListener(onChange);
     }
 
+    readShareFromHash();
     syncFields();
     syncPresetSelect();
     syncEditTargetUI();
@@ -1080,7 +1188,7 @@
       getStore: function () { return JSON.parse(JSON.stringify(store)); },
       getDraft: function () { return JSON.parse(JSON.stringify(draft)); },
       setRating: function (id, v) { var i = AXES.findIndex(function (a) { return a.id === id; }); if (i >= 0) setRating(i, v); },
-      importData: importData, exportPayload: exportPayload, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
+      importData: importData, exportPayload: exportPayload, shareLink: shareLink, addShared: addShared, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
     };
   }
 
