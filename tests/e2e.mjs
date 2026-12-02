@@ -1,0 +1,344 @@
+// End-to-end smoke test for Theory of Fun. Users never need this; it is for maintainers.
+//
+// Drives a real Microsoft Edge (or Chrome) through the DevTools protocol with no npm
+// dependencies (Node 22+ has a global WebSocket). It opens index.html the way the README
+// says (file://, double-click), exercises every requirement, and writes screenshots and
+// downloaded files to an output folder.
+//
+//   node tests/e2e.mjs [outDir] [--headed] [--page=TheoryOfFun.html]
+//
+// --headed opens a visible window, which is needed to test the real system clipboard.
+
+import { spawn } from "node:child_process";
+import { mkdirSync, existsSync, readdirSync, writeFileSync, readFileSync, statSync, rmSync } from "node:fs";
+import { resolve, join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { tmpdir } from "node:os";
+
+const args = process.argv.slice(2);
+const headed = args.includes("--headed");
+const outDir = resolve(args.find((a) => !a.startsWith("--")) || join(tmpdir(), "tof-e2e"));
+const dlDir = join(outDir, "downloads");
+mkdirSync(dlDir, { recursive: true });
+for (const f of readdirSync(dlDir)) rmSync(join(dlDir, f), { force: true });
+
+const repo = resolve(new URL(".", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1"), "..");
+const pageArg = args.find((a) => a.startsWith("--page="));
+const pageUrl = pathToFileURL(join(repo, pageArg ? pageArg.slice(7) : "index.html")).href;
+const browsers = [
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+];
+const exe = browsers.find((b) => existsSync(b));
+if (!exe) throw new Error("No Edge/Chrome found");
+const port = 9300 + Math.floor(Math.random() * 500);
+const profile = join(outDir, "profile");
+const proc = spawn(exe, [
+  headed ? "--new-window" : "--headless=new",
+  `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
+  "--no-first-run", "--no-default-browser-check", "--window-size=1440,1100", "about:blank",
+], { stdio: "ignore" });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+function check(name, ok, detail = "") {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`);
+}
+
+let ws, msgId = 0;
+const consoleErrors = [];
+const pending = new Map();
+async function connect() {
+  for (let i = 0; i < 50; i++) {
+    try {
+      const list = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      const page = list.find((t) => t.type === "page");
+      if (page) {
+        ws = new WebSocket(page.webSocketDebuggerUrl);
+        await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+        ws.onmessage = (ev) => {
+          const m = JSON.parse(ev.data);
+          if (m.method === "Runtime.exceptionThrown") consoleErrors.push(m.params.exceptionDetails?.exception?.description || m.params.exceptionDetails?.text);
+          if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") consoleErrors.push(m.params.args.map((a) => a.value ?? a.description).join(" "));
+          if (m.method === "Log.entryAdded" && m.params.entry.level === "error") consoleErrors.push(m.params.entry.text);
+          if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
+        };
+        return;
+      }
+    } catch { /* not up yet */ }
+    await sleep(200);
+  }
+  throw new Error("Could not connect to browser");
+}
+function send(method, params = {}) {
+  const id = ++msgId;
+  ws.send(JSON.stringify({ id, method, params }));
+  return new Promise((r, j) => pending.set(id, (m) => (m.error ? j(new Error(method + ": " + m.error.message)) : r(m.result))));
+}
+async function evaluate(expr) {
+  const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true, userGesture: true });
+  if (r.exceptionDetails) throw new Error("JS error: " + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+  return r.result.value;
+}
+async function screenshot(name, clip) {
+  const r = await send("Page.captureScreenshot", clip ? { format: "png", clip: { ...clip, scale: 1 } } : { format: "png" });
+  const f = join(outDir, name);
+  writeFileSync(f, Buffer.from(r.data, "base64"));
+  console.log("      screenshot -> " + f);
+  return f;
+}
+async function center(selector) {
+  return evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.scrollIntoView({ block: "center" }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+}
+async function click(x, y) {
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: 1 });
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: 1 });
+}
+async function clickSel(selector) { const p = await center(selector); await click(p.x, p.y); }
+async function drag(x0, y0, x1, y1) {
+  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0, y: y0 });
+  await send("Input.dispatchMouseEvent", { type: "mousePressed", x: x0, y: y0, button: "left", clickCount: 1 });
+  for (let i = 1; i <= 8; i++) {
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x0 + (x1 - x0) * i / 8, y: y0 + (y1 - y0) * i / 8, button: "left", buttons: 1 });
+  }
+  await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x1, y: y1, button: "left", clickCount: 1 });
+}
+async function typeInto(selector, text) {
+  await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(selector)}); e.value = ${JSON.stringify(text)}; e.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+}
+async function navigate(url) {
+  await send("Page.navigate", { url });
+  for (let i = 0; i < 50; i++) { await sleep(150); if (await evaluate("document.readyState === 'complete' && !!window.TOF_APP").catch(() => false)) return; }
+  throw new Error("page did not load");
+}
+async function waitForDownload(pattern, ms = 6000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const f = readdirSync(dlDir).find((n) => pattern.test(n) && !n.endsWith(".crdownload"));
+    if (f) return join(dlDir, f);
+    await sleep(150);
+  }
+  return null;
+}
+
+try {
+  await connect();
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Log.enable");
+  await send("Browser.setDownloadBehavior", { behavior: "allow", downloadPath: dlDir, eventsEnabled: true }).catch(() =>
+    send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: dlDir }));
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+
+  // Fresh start
+  await navigate(pageUrl);
+  await evaluate("localStorage.clear(); true");
+  await navigate(pageUrl);
+  check("App loads from file:// and builds all 16 rating rows", await evaluate("!!window.TOF_APP && document.querySelectorAll('#sliders .srow').length === 16"), pageUrl);
+  await screenshot("01-empty.png");
+
+  // ---- Geometry: opposites across, all-10 = perfect circle
+  const geo = await evaluate(`(() => {
+    const C = window.TOF_CHART, A = window.TOF_MODEL.AXES, n = A.length;
+    const g = C.geometry(600, 600, {});
+    const res = { opposite: [], radii: [] };
+    for (let i = 0; i < n; i++) {
+      const j = (i + n / 2) % n;
+      const d = ((C.axisAngle(j, n) - C.axisAngle(i, n)) * 180 / Math.PI + 360) % 360;
+      res.opposite.push({ a: A[i].name, b: A[j].name, deg: Math.round(d * 1e6) / 1e6, pairOk: A[i].pair === A[j].id });
+      const p = C.pointFor(g, i, n, 10);
+      res.radii.push(Math.hypot(p.x - g.cx, p.y - g.cy) / g.R);
+    }
+    // Pixel test: stroke the all-10s outline and check every inked pixel lies on the
+    // circle of radius R (within anti-aliasing distance) and that it covers all 360 degrees.
+    const c = document.createElement('canvas'); c.width = c.height = 600;
+    const x = c.getContext('2d'); x.lineWidth = 2; x.strokeStyle = '#000';
+    C.traceShape(x, g, A.map(() => 10)); x.stroke();
+    const d = x.getImageData(0, 0, 600, 600).data;
+    let ink = 0, maxOff = 0; const bins = new Set();
+    for (let py = 0; py < 600; py++) for (let px = 0; px < 600; px++) {
+      if (d[(py * 600 + px) * 4 + 3] < 128) continue;
+      ink++;
+      const dx = px + 0.5 - g.cx, dy = py + 0.5 - g.cy;
+      maxOff = Math.max(maxOff, Math.abs(Math.hypot(dx, dy) - g.R));
+      bins.add(Math.floor(((Math.atan2(dy, dx) * 180 / Math.PI) + 360) % 360));
+    }
+    res.inkPixels = ink; res.maxRadialOffset = Math.round(maxOff * 100) / 100; res.degreesCovered = bins.size;
+    return res;
+  })()`);
+  check("Opposite emotions are exactly 180° apart", geo.opposite.every((o) => o.deg === 180 && o.pairOk),
+    geo.opposite.slice(0, 8).map((o) => `${o.a}↔${o.b}`).join(", "));
+  check("Rating 10 on every axis lies on one circle", geo.radii.every((r) => Math.abs(r - 1) < 1e-9));
+  check("All-10 outline is a true circle (every stroked pixel within 1.5px of radius R, all 360° covered)", geo.maxRadialOffset <= 1.5 && geo.degreesCovered === 360,
+    `${geo.inkPixels} ink px, max radial offset ${geo.maxRadialOffset}px, ${geo.degreesCovered}/360 degrees`);
+  await evaluate("window.TOF_MODEL.AXES.forEach(a => window.TOF_APP.setRating(a.id, 10)); true");
+  await screenshot("02-all-tens-circle.png", await evaluate("(() => { const r = document.querySelector('#chart').getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; })()"));
+  await evaluate("window.TOF_MODEL.AXES.forEach(a => window.TOF_APP.setRating(a.id, null)); true");
+
+  // ---- Rate by real mouse drag on the chart (Excitement is the top axis)
+  const g = await evaluate(`(() => { const r = document.querySelector('#chart').getBoundingClientRect();
+    const s = r.width; const geo = window.TOF_CHART.geometry(s, s, {}); return { left: r.left, top: r.top, cx: geo.cx, cy: geo.cy, R: geo.R }; })()`);
+  await drag(g.left + g.cx, g.top + g.cy - g.R * 0.3, g.left + g.cx, g.top + g.cy - g.R * 0.8);
+  const ex = await evaluate("window.TOF_APP.getDraft().ratings.excitement");
+  check("Dragging on the chart sets a rating", ex === 8, `excitement = ${ex} (expected 8)`);
+  // Click along the Tension axis (index 1, 22.5° clockwise from top) at 60% radius
+  const ang = -Math.PI / 2 + (2 * Math.PI) / 16;
+  await click(g.left + g.cx + Math.cos(ang) * g.R * 0.6, g.top + g.cy + Math.sin(ang) * g.R * 0.6);
+  check("Clicking along an axis sets a rating", (await evaluate("window.TOF_APP.getDraft().ratings.tension")) === 6);
+  // Slider input
+  await evaluate(`(() => { const r = document.querySelector('#sliders .srow[data-id="calm"] input'); r.value = 3; r.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  check("Slider sets a rating", (await evaluate("window.TOF_APP.getDraft().ratings.calm")) === 3);
+  // Keyboard: focus chart, the slider left Calm (index 8) active; ArrowRight -> Relief, press 7
+  await evaluate("document.querySelector('#chart').focus()");
+  await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
+  await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: '7', bubbles: true }))");
+  check("Keyboard rating works", (await evaluate("window.TOF_APP.getDraft().ratings.relief")) === 7);
+
+  // ---- Session details, target, remaining ratings
+  await typeInto("#f-game", "Moss Garden");
+  await typeInto("#f-build", "0.4.2");
+  await typeInto("#f-tester", "Ana");
+  await typeInto("#f-date", "2026-12-01");
+  await typeInto("#f-notes", "Loved the greenhouse reveal; got stuck on the bridge puzzle.");
+  await evaluate(`(() => { const s = document.querySelector('#target-preset'); s.value = 'cozy'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  const first = { excitement: 8, tension: 6, frustration: 7, rivalry: 2, sadness: 3, meaning: 6, wonder: 8, curiosity: 9, calm: 3, relief: 5, fiero: 6, connection: 4, amusement: 5, sensation: 8, agency: 6, mastery: 4 };
+  await evaluate(`(() => { const r = ${JSON.stringify(first)}; Object.keys(r).forEach(k => window.TOF_APP.setRating(k, r[k])); })()`);
+  await evaluate(`(() => { const r = document.querySelector('#outcomes .srow[data-id="enjoyment"] input'); r.value = 7; r.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+  check("Target preset applied for the game", await evaluate("!!window.TOF_APP.getStore().games['Moss Garden'].target"));
+  check("Target match score shown", await evaluate("!document.querySelector('#match').hidden && /%/.test(document.querySelector('#match').textContent)"),
+    await evaluate("document.querySelector('#match').textContent"));
+
+  // ---- Open info panel by clicking an emotion name ON THE CHART (Wonder, index 6)
+  const wAng = -Math.PI / 2 + 6 * (2 * Math.PI) / 16;
+  const lr = g.R + 18;
+  await click(g.left + g.cx + Math.cos(wAng) * lr + 12, g.top + g.cy + Math.sin(wAng) * lr + 6);
+  await sleep(350);
+  const drawer = await evaluate(`(() => { const d = document.querySelector('#drawer'); const t = d.innerText; return { open: d.classList.contains('open'), title: d.querySelector('h2')?.textContent,
+      hasDef: /Definition/i.test(t), hasLevers: /Design levers/i.test(t), hasSigns: /spot it/i.test(t), hasSources: /Sources/i.test(t), links: d.querySelectorAll('.refs a').length }; })()`);
+  check("Clicking an emotion on the chart opens its info panel", drawer.open && drawer.title === "Wonder", JSON.stringify(drawer));
+  check("Info panel has definition, levers, signs, sources with links", drawer.hasDef && drawer.hasLevers && drawer.hasSigns && drawer.hasSources && drawer.links > 0);
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1340, deviceScaleFactor: 1, mobile: false });
+  await sleep(300);
+  await evaluate("window.scrollTo(0, 0); document.querySelectorAll('.panel').forEach(p => p.scrollTop = 0); true");
+  await screenshot("03-rated-legend-info-panel.png");
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+  await sleep(200);
+  await evaluate("document.querySelector('#drawer-close').click()");
+  await sleep(300);
+  await screenshot("04-rated-with-target.png");
+
+  // ---- Save, reload, persist
+  await clickSel("#btn-save");
+  await sleep(200);
+  const n1 = await evaluate("window.TOF_APP.getStore().playtests.length");
+  check("Save playtest stores it", n1 === 1);
+  await navigate(pageUrl);
+  const after = await evaluate("window.TOF_APP.getStore().playtests");
+  check("Saved playtest survives a page reload", after.length === 1 && after[0].game === "Moss Garden" && after[0].build === "0.4.2" && after[0].tester === "Ana" &&
+    after[0].date === "2026-12-01" && /greenhouse/.test(after[0].notes) && Object.keys(first).every((k) => after[0].ratings[k] === first[k]),
+    `${after.length} playtest(s) after reload`);
+
+  // ---- Second playtest (new build), save, overlay both
+  await typeInto("#f-build", "0.5.0");
+  await typeInto("#f-tester", "Ben");
+  const second = { excitement: 5, tension: 3, frustration: 3, rivalry: 1, sadness: 4, meaning: 7, wonder: 7, curiosity: 8, calm: 8, relief: 4, fiero: 4, connection: 6, amusement: 6, sensation: 8, agency: 7, mastery: 6 };
+  await evaluate(`(() => { const r = ${JSON.stringify(second)}; Object.keys(r).forEach(k => window.TOF_APP.setRating(k, r[k])); })()`);
+  await clickSel("#btn-save");
+  await sleep(200);
+  await clickSel("#tab-saved");
+  await sleep(150);
+  const boxes = await evaluate("document.querySelectorAll('#saved-list input[type=checkbox]').length");
+  for (let i = 0; i < boxes; i++) {
+    await clickSel(`#saved-list li:nth-child(${i + 1}) input[type=checkbox]`);
+    await sleep(100);
+  }
+  const ov = await evaluate("window.TOF_APP.getStore().ui.checked.length");
+  check("Two saved playtests overlaid for comparison", ov === 2, `${ov} overlays; legend: ${await evaluate("document.querySelector('#legend ul').innerText.replace(/\\n/g, ' | ')")}`);
+  check("Side-by-side comparison table shown", await evaluate("document.querySelectorAll('#compare tbody tr').length === 16"));
+  await screenshot("05-two-playtests-overlaid.png");
+
+  // ---- PNG export (download button)
+  await clickSel("#btn-download-image");
+  const png = await waitForDownload(/\.png$/);
+  check("Download PNG produces a PNG file", !!png && readFileSync(png).subarray(1, 4).toString() === "PNG", png ? `${png} (${statSync(png).size} bytes)` : "no file");
+
+  // ---- Copy image: clipboard or download fallback
+  for (const f of readdirSync(dlDir)) if (f.endsWith(".png")) rmSync(join(dlDir, f));
+  await evaluate("window.__tofLastCopy = null; true");
+  await send("Page.bringToFront").catch(() => {});
+  await clickSel("#btn-copy-image");
+  await sleep(1500);
+  const how = await evaluate("window.__tofLastCopy");
+  const fallbackPng = await waitForDownload(/\.png$/, 2500);
+  const toastTxt = await evaluate("document.querySelector('#toast').textContent");
+  check("Copy image either reaches the clipboard or falls back to a download", how === "clipboard" || !!fallbackPng,
+    `result: ${how || (fallbackPng ? "download (no secure clipboard)" : "none")}; toast: "${toastTxt}"`);
+  writeFileSync(join(outDir, "copy-result.txt"), String(how || (fallbackPng ? "download" : "none")));
+
+  // ---- JSON export then import into a wiped store
+  await clickSel("#tab-share");
+  await sleep(100);
+  await clickSel("#btn-export-json");
+  const json = await waitForDownload(/\.json$/);
+  check("JSON export downloads a file", !!json, json || "");
+  const exported = JSON.parse(readFileSync(json, "utf8"));
+  check("Export contains both playtests and the target", exported.playtests.length === 2 && !!exported.games["Moss Garden"]?.target);
+  await evaluate("localStorage.clear(); true");
+  await navigate(pageUrl);
+  check("Store is empty before import", (await evaluate("window.TOF_APP.getStore().playtests.length")) === 0);
+  await clickSel("#tab-share");
+  const doc = await send("DOM.getDocument", {});
+  const node = await send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#import-file" });
+  await send("DOM.setFileInputFiles", { nodeId: node.nodeId, files: [json] });
+  await sleep(600);
+  const imported = await evaluate("window.TOF_APP.getStore()");
+  const same = exported.playtests.every((p) => {
+    const q = imported.playtests.find((x) => x.id === p.id);
+    return q && JSON.stringify(Object.entries(q.ratings).sort()) === JSON.stringify(Object.entries(p.ratings).sort()) && q.game === p.game && q.build === p.build && q.tester === p.tester && q.notes === p.notes;
+  });
+  check("Importing the exported file restores the same ratings", imported.playtests.length === 2 && same, `${imported.playtests.length} playtests imported`);
+  check("Import restores the game's target", !!imported.games["Moss Garden"]?.target);
+  await evaluate(`(() => { const s = ${JSON.stringify(json.replace(/\\/g, "/"))}; return true; })()`);
+  // Re-import is de-duplicated
+  await send("DOM.setFileInputFiles", { nodeId: node.nodeId, files: [json] });
+  await sleep(500);
+  check("Re-importing the same file skips duplicates", (await evaluate("window.TOF_APP.getStore().playtests.length")) === 2);
+  await screenshot("06-after-import.png");
+
+  // ---- Model dialog and light theme render
+  await clickSel("#btn-model");
+  await sleep(250);
+  await screenshot("07-model-dialog.png");
+  await evaluate("document.querySelector('#model-dialog').close(); true");
+  await clickSel("#btn-theme");
+  await sleep(200);
+  await screenshot("08-light-theme.png");
+  await clickSel("#btn-theme");
+
+  // ---- Exported image itself: load the first playtest and overlay the second
+  await evaluate("(() => { const s = window.TOF_APP.getStore(); const p = s.playtests.slice().sort((a, b) => a.date.localeCompare(b.date)); window.TOF_APP.loadPlaytest(p[1].id); return true; })()");
+  await sleep(200);
+  await screenshot("09a-loaded-playtest-with-overlay.png");
+  const dataUrl = await evaluate("window.TOF_APP.exportCanvas().toDataURL('image/png')");
+  writeFileSync(join(outDir, "09-exported-image.png"), Buffer.from(dataUrl.split(",")[1], "base64"));
+  console.log("      exported image -> " + join(outDir, "09-exported-image.png"));
+
+  // ---- Narrow (phone) layout
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+  await sleep(400);
+  const hscroll = await evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1");
+  check("No horizontal scroll at phone width", hscroll);
+  await screenshot("10-phone.png");
+  check("No JavaScript errors in the console during the whole run", consoleErrors.length === 0, consoleErrors.slice(0, 5).join(" | "));
+} catch (e) {
+  check("Test run completed without exceptions", false, e.stack || String(e));
+} finally {
+  const failed = results.filter((r) => !r.ok).length;
+  writeFileSync(join(outDir, "results.json"), JSON.stringify(results, null, 2));
+  console.log(`\n${results.length - failed}/${results.length} checks passed. Output: ${outDir}`);
+  try { await send("Browser.close"); } catch { /* ignore */ }
+  setTimeout(() => { try { proc.kill(); } catch { /* ignore */ } process.exit(failed ? 1 : 0); }, 500);
+}
