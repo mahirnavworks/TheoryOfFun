@@ -222,15 +222,23 @@
     var spec = {
       axes: AXES, theme: chartTheme(), series: buildSeries(),
       activeAxis: activeAxis, hoverAxis: hoverAxis,
-      labelScale: cssSize < 460 ? 0.85 : 1,
+      labelScale: cssSize < 400 ? 0.74 : (cssSize < 520 ? 0.85 : 1),
       valueText: function (ax) {
         var v = draft.ratings[ax.id];
         var s = isNum(v) ? String(v) : "–";
-        if (target && isNum(target[ax.id]) && store.ui.showTarget !== false) s += "  (target " + target[ax.id] + ")";
+        if (target && isNum(target[ax.id]) && store.ui.showTarget !== false) s += " · target " + target[ax.id];
         return s;
       }
     };
-    if (cssSize < 460) spec.labelPad = 70;
+    if (cssSize < 640 && ctx) {
+      // On small screens, reserve exactly enough room for the widest label so none are clipped.
+      ctx.save();
+      ctx.font = "700 " + Math.round(13 * spec.labelScale) + "px system-ui, 'Segoe UI', Roboto, sans-serif";
+      var mw = 0;
+      AXES.forEach(function (a) { mw = Math.max(mw, ctx.measureText(a.name + " ◆").width); });
+      ctx.restore();
+      spec.labelPad = Math.ceil(mw + 24);
+    }
     return Object.assign(spec, extra || {});
   }
   function render() {
@@ -610,13 +618,15 @@
     var ov = overlays();
     box.innerHTML = "";
     if (!ov.length) return;
-    var cols = ov.map(function (p, i) { return { label: (p.build ? "b" + p.build : "#" + (i + 1)) + (p.tester ? " " + p.tester : ""), r: p.ratings, color: seriesColor(1 + (i % 5)) }; });
+    // Columns run oldest -> newest (by date, then save time) so the delta reads "what changed".
+    var cols = ov.map(function (p, i) { return { p: p, label: (p.build ? "b" + p.build : "#" + (i + 1)) + (p.tester ? " " + p.tester : ""), r: p.ratings, color: seriesColor(1 + (i % 5)) }; });
+    cols.sort(function (a, b) { return (a.p.date || "").localeCompare(b.p.date || "") || (a.p.savedAt || "").localeCompare(b.p.savedAt || ""); });
     var hasDraft = AXES.some(function (a) { return isNum(draft.ratings[a.id]); }) && !loadedId;
     if (hasDraft) cols.push({ label: "current", r: draft.ratings, color: seriesColor(0) });
     var target = gameTarget();
     var thead = "<thead><tr><th>Emotion</th>" + (target ? "<th>Target</th>" : "") + cols.map(function (c) {
       return '<th title="' + esc(c.label) + '"><i class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + '"></i> ' + esc(c.label.length > 14 ? c.label.slice(0, 13) + "…" : c.label) + "</th>";
-    }).join("") + (cols.length >= 2 ? "<th>Δ last−first</th>" : "") + "</tr></thead>";
+    }).join("") + (cols.length >= 2 ? '<th title="Rightmost column minus leftmost column">Δ newest−oldest</th>' : "") + "</tr></thead>";
     var rows = AXES.map(function (a) {
       var cells = cols.map(function (c) { return "<td>" + (isNum(c.r[a.id]) ? c.r[a.id] : "–") + "</td>"; }).join("");
       var delta = "";
@@ -794,7 +804,7 @@
     var savedHover = hoverAxis;
     C.draw(sc, size, size, chartSpec({
       activeAxis: null, hoverAxis: null, labelScale: 1.7, labelPad: 175,
-      series: buildSeries().map(function (s) { return Object.assign({}, s, { lineWidth: (s.lineWidth || 2) * 1.6, points: s.kind === "current" || s.kind === "overlay", editable: false }); })
+      series: buildSeries().filter(function (s) { return Object.keys(s.ratings || {}).length; }).map(function (s) { return Object.assign({}, s, { lineWidth: (s.lineWidth || 2) * 1.6, points: s.kind === "current" || s.kind === "overlay", editable: false }); })
     }));
     hoverAxis = savedHover;
     c.drawImage(sq, (W - size) / 2, 196);
@@ -803,7 +813,7 @@
     var ly = 196 + size + 6;
     c.font = "24px " + font; c.textBaseline = "middle";
     var x = 64, rowH = 38;
-    var series = buildSeries().slice().reverse();
+    var series = buildSeries().filter(function (s) { return Object.keys(s.ratings || {}).length; }).reverse();
     series.forEach(function (s) {
       var label = s.kind === "current" ? (loadedId ? "This playtest" : "This playtest") : s.label;
       label = fitText(c, label, 470);

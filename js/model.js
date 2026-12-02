@@ -54,7 +54,7 @@
       shadow: true, pair: "relief", pairType: "arc", pairName: "Threat arc",
       pairWhy: "Relief is tension released. You cannot feel relieved about a danger you never felt, so a horror or stealth game stretches the shape along this whole line.",
       lineage: "Added. Not in Ekman's list because it is not enjoyable in itself, but games research shows players seek it.",
-      definition: "Bracing for harm or loss, anywhere from a sharp scare to slow dread or suspense about how something will turn out. It is unpleasant in the moment, yet experiments link suspense to higher game enjoyment, and a field study of recreational horror found enjoyment peaks at moderate fear rather than maximum fear.",
+      definition: "Bracing for harm or loss, anywhere from a sharp scare to slow dread or suspense about how something will turn out. It is unpleasant in the moment, yet an experiment found more suspense led to more game enjoyment, and a field study of recreational horror found enjoyment peaks at moderate fear rather than maximum fear.",
       levers: [
         "Uncertainty about the threat: hide it, show it only partly, make it unpredictable.",
         "Vulnerability: scarce resources, a fragile avatar, no way to fight back.",
