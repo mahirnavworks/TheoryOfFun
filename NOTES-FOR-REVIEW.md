@@ -19,6 +19,13 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
   - Target match is now scaled over 10 points instead of 9.
   - Imports accept 0, so old files still load unchanged.
 
+## Round 7 (2026-12-02): transparent logo
+
+- **The header now uses the transparent-background logo you sent** (`images/3.png` from the chat), cropped to the artwork, **with no tile, rounded corners or outline**. Height is 52 px, or 42 px on phones.
+- **The logo's title and frame are cream, which disappears on a white background.** So there are two copies, chosen by the current theme: the original cream on the dark theme (`assets/monkey-studios-mark.png`), and a light-theme copy with only the cream pixels turned dark ink (`assets/monkey-studios-mark-ink.png`). The monkey itself is unchanged in both.
+- **The favicon** is the transparent logo, centred on a 64 px transparent square.
+- The single-file download grows to about 315 KB because it inlines both logo versions.
+
 ## Round 6 (2026-12-02): Reset button and full logo
 
 - **Reset** (chart toolbar, next to Edit target) clears all ratings, the outcomes, ticked overlays, the average overlay and any shared-link overlay.
