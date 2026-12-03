@@ -2,6 +2,15 @@
 
 Overnight, unattended build (2026-12-02). Every call I made without you is listed below, along with what still needs your attention.
 
+## Round 11 (2026-12-02): answers you can see and finish
+
+- **"Your answers"** sits right under the why box and fills in live as the tester types. Every rated emotion gets a card with its score and answer (clamped to two lines), so the tester can read everything back and decide what to change before saving. The selected emotion's card is outlined.
+- **Unanswered marker:** rated emotions without text show a dashed card with a yellow dot and *No answer yet · Add why*. Clicking anywhere on a card (the emotion name, the text or the marker) reopens that question with the cursor in the box. The slider rows show the same yellow dot on their speech bubble.
+- **Skipping:** answers stay optional ("Optional. Skip any you like."). **Next unanswered →** in the box leaves the current one and jumps to the next rated emotion without an answer. The header counts progress, e.g. *3 of 18 rated emotions answered · the rest are optional*.
+- **Call I made:** only rated emotions (plus any unrated one that already has a note) are listed, so the list never asks about emotions the tester left blank as "doesn't apply". With all 18 rated the list is 9 rows of 2 cards on desktop, 1 column on phones.
+- New `--warn` yellow colour token for the marker, tuned per theme, distinct from the orange used for shadow emotions.
+- **Tests:** 65 checks, all passing on `index.html` and `TheoryOfFun.html`. New checks cover the list filling in as you type, the marker opening the right question, Next unanswered, reopening an answer by name, and the slider-row dots.
+
 ## Round 10 (2026-12-02): "why this score?" notes
 
 Your teammate's point: testers aren't always reliable narrators of their own feelings, so let them say *why* they gave each score.
@@ -129,8 +138,8 @@ Your teammate's point: testers aren't always reliable narrators of their own fee
 
 `tests/e2e.mjs` drives real Microsoft Edge on this PC through the DevTools protocol, with no npm packages. Final runs:
 
-- `index.html` opened from `file://`, the way the README says (double-click), headless: **59/59 checks passed** (round 10).
-- `TheoryOfFun.html` (the single-file download), headless: **59/59 passed** (round 10).
+- `index.html` opened from `file://`, the way the README says (double-click), headless: **65/65 checks passed** (round 11).
+- `TheoryOfFun.html` (the single-file download), headless: **65/65 passed** (round 11).
 - `index.html` in a **visible** Edge window (`--headed`): **48/48 passed** (round 8; not re-run in round 10). Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
 
 The checks cover:

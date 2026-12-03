@@ -302,9 +302,37 @@ try {
   await press("ArrowLeft");
   check("Going back shows the note already written", /controller down for a minute\.$/.test(await evaluate("document.querySelector('#why-text').value")));
   await press("ArrowRight");
+
+  // ---- "Your answers" list: fills in as you type; unanswered emotions carry a clickable marker
+  const al = await evaluate(`(() => { const items = [...document.querySelectorAll('#answers-list .answer')];
+    return { shown: !document.querySelector('#answers').hidden, n: items.length, missing: items.filter(b => b.classList.contains('missing')).length,
+      sadness: document.querySelector('#answers-list .answer[data-id="sadness"] .a-text')?.textContent, count: document.querySelector('#answers-count').textContent }; })()`);
+  check("'Your answers' lists every rated emotion with the text typed so far", al.shown && al.n === N && al.missing === N - 2 && /letter from my sister/.test(al.sadness) && /^2 of 18 rated emotions answered/.test(al.count), JSON.stringify(al));
+  check("Rated emotions without an answer are flagged on their slider rows too",
+    await evaluate(`document.querySelector('#sliders .srow[data-id="tension"]').classList.contains('needs-why') && !document.querySelector('#sliders .srow[data-id="sadness"]').classList.contains('needs-why')`));
+  await clickSel('#answers-list .answer[data-id="excitement"] .a-missing');
+  await sleep(200);
+  const am = await evaluate("({ label: document.querySelector('#why-label').textContent, focused: document.activeElement.id })");
+  check("Clicking an unanswered marker opens that emotion's question, ready to type", /Excitement an 8\?/.test(am.label) && am.focused === "why-text", JSON.stringify(am));
+  await send("Input.insertText", { text: "The opening chase through the greenhouse." });
+  await sleep(100);
+  check("The answer appears in the list as it is typed", /opening chase/.test(await evaluate(`document.querySelector('#answers-list .answer[data-id="excitement"] .a-text')?.textContent || ''`)));
+  await clickSel("#why-next");
+  await sleep(200);
+  const sk = await evaluate("({ label: document.querySelector('#why-label').textContent, focused: document.activeElement.id, excitement: window.TOF_APP.getDraft().why.excitement })");
+  check("'Next unanswered' skips ahead to the next rated emotion without an answer", /Tension a 6\?/.test(sk.label) && sk.focused === "why-text" && /opening chase/.test(sk.excitement), JSON.stringify(sk));
+  await clickSel('#answers-list .answer[data-id="sadness"] .a-name');
+  await sleep(150);
+  check("Clicking an emotion's name in the list reopens its answer for editing", /letter from my sister/.test(await evaluate("document.querySelector('#why-text').value")));
+  await press("Escape");
   await evaluate("window.scrollTo(0, 0); true");
   await sleep(150);
   await screenshot("02b-why-note.png");
+  await evaluate("document.querySelector('#answers').scrollIntoView({ block: 'center' }); true");
+  await sleep(150);
+  await screenshot("02c-answers-list.png");
+  await evaluate("window.scrollTo(0, 0); true");
+  await sleep(150);
 
   // ---- Open info panel by clicking an emotion name ON THE CHART (Wonder, index 6)
   const wAng = -Math.PI / 2 + (await idx("wonder")) * (2 * Math.PI) / N;

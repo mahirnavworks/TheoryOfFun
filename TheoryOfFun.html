@@ -26,6 +26,7 @@
   --danger: #c43c3c;
   --shadow-band: rgba(214, 120, 64, 0.55);
   --shadow-ink: #b4572a;
+  --warn: #946b00;
   --grid: rgba(20, 24, 33, 0.10);
   --grid-strong: rgba(20, 24, 33, 0.28);
   --target: #5b6170;
@@ -53,6 +54,7 @@
     --danger: #e06666;
     --shadow-band: rgba(224, 134, 79, 0.6);
     --shadow-ink: #eb9a6a;
+    --warn: #e2bd4c;
     --grid: rgba(238, 240, 244, 0.09);
     --grid-strong: rgba(238, 240, 244, 0.26);
     --target: #c9ced8;
@@ -77,6 +79,7 @@
   --danger: #e06666;
   --shadow-band: rgba(224, 134, 79, 0.6);
   --shadow-ink: #eb9a6a;
+  --warn: #e2bd4c;
   --grid: rgba(238, 240, 244, 0.09);
   --grid-strong: rgba(238, 240, 244, 0.26);
   --target: #c9ced8;
@@ -324,6 +327,12 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; heigh
 .srow .snote:hover, .srow .snote:focus-visible, .srow.active .snote { opacity: 1; color: var(--accent); }
 .srow.has-why .snote { opacity: 1; color: var(--accent); }
 .srow.has-why .snote svg { fill: currentColor; }
+.srow .snote { position: relative; }
+.srow.needs-why .snote { opacity: .9; }
+.srow.needs-why .snote::after {
+  content: ""; position: absolute; top: 1px; right: 0; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--warn); box-shadow: 0 0 0 2px var(--surface);
+}
 
 /* --- "Why this score?" box under the chart --- */
 .why {
@@ -334,7 +343,33 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 0; heigh
 .why label strong.shadow::after { content: " \25C6"; color: var(--shadow-ink); font-size: 11px; }
 .why textarea { width: 100%; min-height: 54px; font-size: 14px; background: var(--surface); }
 .why-foot { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); margin-top: 4px; }
+.why-foot { align-items: center; flex-wrap: wrap; }
+.why-foot .why-hint { margin-right: auto; }
 .why-keys kbd { font-size: 10.5px; }
+
+/* --- "Your answers": fills in as the tester types; every entry reopens the box --- */
+.answers { margin: 6px auto 10px; max-width: 620px; }
+.answers-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 2px 6px; }
+.answers-head h3 { margin: 0; font-size: 13px; }
+.answers-head span { font-size: 11.5px; color: var(--muted); }
+.answers-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.answer {
+  width: 100%; height: 100%; display: flex; flex-direction: column; gap: 2px; text-align: left; cursor: pointer;
+  padding: 6px 9px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit;
+}
+.answer:hover, .answer:focus-visible { border-color: var(--accent); }
+.answer.current { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.answer .a-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; }
+.answer .a-name { font-weight: 600; }
+.answer .a-name.shadow::after { content: " \25C6"; color: var(--shadow-ink); font-size: 10px; }
+.answer .a-score { font-weight: 700; font-variant-numeric: tabular-nums; }
+.answer .a-text {
+  font-size: 12.5px; color: var(--text-2); line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.answer.missing { border-style: dashed; background: transparent; }
+.answer .a-missing { font-size: 12px; color: var(--warn); }
+.answer .a-missing::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 6px; vertical-align: 1px; }
 .tooltip .tt-why { margin-top: 6px; max-width: 240px; white-space: normal; font-style: italic; color: var(--text-2); }
 .compare td.has-why { text-decoration: underline dotted var(--accent); text-underline-offset: 3px; cursor: help; }
 .why-notes { display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
@@ -489,7 +524,15 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
       <div class="why" id="why" hidden>
         <label for="why-text" id="why-label"></label>
         <textarea id="why-text" rows="2" maxlength="1000" placeholder="Optional. Describe the moment: what happened in the game, and what you did or felt."></textarea>
-        <div class="why-foot"><span id="why-count"></span><span class="why-keys"><kbd>Esc</kbd> back to the chart</span></div>
+        <div class="why-foot">
+          <span class="why-hint">Optional. Skip any you like.</span>
+          <span class="why-keys"><kbd>Esc</kbd> back to the chart</span>
+          <button class="btn tiny" id="why-next" type="button" title="Leave this one and go to the next rated emotion without an answer">Next unanswered &rarr;</button>
+        </div>
+      </div>
+      <div class="answers" id="answers" hidden>
+        <div class="answers-head"><h3>Your answers</h3><span id="answers-count"></span></div>
+        <ul class="answers-list" id="answers-list"></ul>
       </div>
       <p class="chart-help">Drag a point to rate it 0&ndash;10 (centre = 0). Click an emotion's name to see what it means.</p>
       <p class="chart-keys" aria-label="Keyboard controls"><kbd>&larr;</kbd><kbd>&rarr;</kbd> pick emotion <span class="sep">&middot;</span> <kbd>0</kbd>&ndash;<kbd>9</kbd> rate <span class="hint-inline">(<kbd>1</kbd><kbd>0</kbd> = 10)</span> <span class="sep">&middot;</span> <kbd>&uarr;</kbd><kbd>&darr;</kbd> nudge <span class="sep">&middot;</span> <kbd>Del</kbd> clear <span class="sep">&middot;</span> <kbd>Enter</kbd> guide</p>
@@ -2069,7 +2112,7 @@ window.TOF_REFS = {
     if (!box) return;
     var show = axisEngaged && !editTarget;
     box.hidden = !show;
-    if (!show) { whyShownFor = null; return; }
+    if (!show) { whyShownFor = null; renderAnswers(); return; }
     var ax = AXES[activeAxis], v = draft.ratings[ax.id];
     var name = '<strong class="' + (ax.shadow ? "shadow" : "") + '">' + esc(ax.name) + "</strong>";
     $("#why-label").innerHTML = isNum(v)
@@ -2082,20 +2125,69 @@ window.TOF_REFS = {
       if (ta.value !== t) ta.value = t;
       whyShownFor = ax.id;
     }
-    var n = whyCount(draft);
-    $("#why-count").textContent = n ? n + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+    renderAnswers();
   }
   function setWhy(id, text) {
     if (text && text.trim()) draft.why[id] = text; else delete draft.why[id];
     persistDraft();
     var row = $('#sliders .srow[data-id="' + id + '"]');
     if (row) markNote(row, !!draft.why[id]);
-    $("#why-count").textContent = whyCount(draft) ? whyCount(draft) + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+    renderAnswers();
   }
   function markNote(row, has) {
     row.classList.toggle("has-why", has);
     var b = $(".snote", row);
     if (b) b.setAttribute("aria-pressed", has ? "true" : "false");
+  }
+  // Emotions that belong in the answers list: every rated one, plus any unrated one with a note.
+  function answerAxes() { return AXES.filter(function (a) { return isNum(draft.ratings[a.id]) || draft.why[a.id]; }); }
+  function unansweredAfter(idx) {
+    for (var k = 1; k <= N; k++) {
+      var a = AXES[(idx + k) % N];
+      if (isNum(draft.ratings[a.id]) && !draft.why[a.id]) return (idx + k) % N;
+    }
+    return -1;
+  }
+  // The answers so far, filling in as the tester types. Every entry (name, text or the
+  // "Add why" marker) is one button that reopens the box for that emotion.
+  var answersSig = null;
+  function renderAnswers() {
+    var box = $("#answers");
+    if (!box) return;
+    var items = editTarget ? [] : answerAxes();
+    var cur = axisEngaged ? AXES[activeAxis].id : null;
+    var sig = JSON.stringify([cur, items.map(function (a) { return [a.id, draft.ratings[a.id], draft.why[a.id] || ""]; })]);
+    var next = axisEngaged ? unansweredAfter(activeAxis) : -1;
+    $("#why-next").hidden = next < 0 || next === activeAxis;
+    // Slider rows show the same thing: a dot on the speech bubble = rated but not answered yet.
+    $all("#sliders .srow").forEach(function (row) {
+      var id = row.getAttribute("data-id");
+      row.classList.toggle("needs-why", !editTarget && isNum(draft.ratings[id]) && !draft.why[id]);
+    });
+    if (sig === answersSig) return;
+    answersSig = sig;
+    box.hidden = !items.length;
+    if (!items.length) return;
+    var rated = items.filter(function (a) { return isNum(draft.ratings[a.id]); });
+    var done = rated.filter(function (a) { return draft.why[a.id]; }).length;
+    $("#answers-count").textContent = done + " of " + rated.length + " rated " + (rated.length === 1 ? "emotion" : "emotions") + " answered" + (done < rated.length ? " · the rest are optional" : "");
+    var list = $("#answers-list");
+    list.innerHTML = "";
+    items.forEach(function (a) {
+      var v = draft.ratings[a.id], note = draft.why[a.id];
+      var b = el("button", {
+        type: "button", class: "answer" + (note ? "" : " missing") + (a.id === cur ? " current" : ""), "data-id": a.id,
+        title: note ? "Edit your answer for " + a.name : "Add a reason for " + a.name + " (optional)"
+      }, [
+        el("span", { class: "a-top" }, [
+          el("span", { class: "a-name" + (a.shadow ? " shadow" : ""), text: a.name }),
+          el("span", { class: "a-score", text: isNum(v) ? String(v) : "–" })
+        ]),
+        note ? el("span", { class: "a-text", text: note }) : el("span", { class: "a-missing", text: "No answer yet · Add why" })
+      ]);
+      b.addEventListener("click", function () { focusWhy(AXES.indexOf(a)); });
+      list.appendChild(el("li", null, [b]));
+    });
   }
   function focusWhy(idx) {
     activeAxis = idx; axisEngaged = true;
@@ -2110,6 +2202,11 @@ window.TOF_REFS = {
     ta.addEventListener("blur", function () { if (draft.why[AXES[activeAxis].id]) { draft.why[AXES[activeAxis].id] = ta.value.trim(); persistDraft(); } });
     // Esc hands the keyboard back to the chart so arrow and number keys rate again.
     ta.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); canvas.focus(); } });
+    // Skip: leave this one blank and jump to the next rated emotion that has no answer.
+    $("#why-next").addEventListener("click", function () {
+      var i = unansweredAfter(activeAxis);
+      if (i >= 0) focusWhy(i);
+    });
   }
 
   // ---------------------------------------------------------------- session fields

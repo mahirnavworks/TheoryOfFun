@@ -576,7 +576,7 @@
     if (!box) return;
     var show = axisEngaged && !editTarget;
     box.hidden = !show;
-    if (!show) { whyShownFor = null; return; }
+    if (!show) { whyShownFor = null; renderAnswers(); return; }
     var ax = AXES[activeAxis], v = draft.ratings[ax.id];
     var name = '<strong class="' + (ax.shadow ? "shadow" : "") + '">' + esc(ax.name) + "</strong>";
     $("#why-label").innerHTML = isNum(v)
@@ -589,20 +589,69 @@
       if (ta.value !== t) ta.value = t;
       whyShownFor = ax.id;
     }
-    var n = whyCount(draft);
-    $("#why-count").textContent = n ? n + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+    renderAnswers();
   }
   function setWhy(id, text) {
     if (text && text.trim()) draft.why[id] = text; else delete draft.why[id];
     persistDraft();
     var row = $('#sliders .srow[data-id="' + id + '"]');
     if (row) markNote(row, !!draft.why[id]);
-    $("#why-count").textContent = whyCount(draft) ? whyCount(draft) + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+    renderAnswers();
   }
   function markNote(row, has) {
     row.classList.toggle("has-why", has);
     var b = $(".snote", row);
     if (b) b.setAttribute("aria-pressed", has ? "true" : "false");
+  }
+  // Emotions that belong in the answers list: every rated one, plus any unrated one with a note.
+  function answerAxes() { return AXES.filter(function (a) { return isNum(draft.ratings[a.id]) || draft.why[a.id]; }); }
+  function unansweredAfter(idx) {
+    for (var k = 1; k <= N; k++) {
+      var a = AXES[(idx + k) % N];
+      if (isNum(draft.ratings[a.id]) && !draft.why[a.id]) return (idx + k) % N;
+    }
+    return -1;
+  }
+  // The answers so far, filling in as the tester types. Every entry (name, text or the
+  // "Add why" marker) is one button that reopens the box for that emotion.
+  var answersSig = null;
+  function renderAnswers() {
+    var box = $("#answers");
+    if (!box) return;
+    var items = editTarget ? [] : answerAxes();
+    var cur = axisEngaged ? AXES[activeAxis].id : null;
+    var sig = JSON.stringify([cur, items.map(function (a) { return [a.id, draft.ratings[a.id], draft.why[a.id] || ""]; })]);
+    var next = axisEngaged ? unansweredAfter(activeAxis) : -1;
+    $("#why-next").hidden = next < 0 || next === activeAxis;
+    // Slider rows show the same thing: a dot on the speech bubble = rated but not answered yet.
+    $all("#sliders .srow").forEach(function (row) {
+      var id = row.getAttribute("data-id");
+      row.classList.toggle("needs-why", !editTarget && isNum(draft.ratings[id]) && !draft.why[id]);
+    });
+    if (sig === answersSig) return;
+    answersSig = sig;
+    box.hidden = !items.length;
+    if (!items.length) return;
+    var rated = items.filter(function (a) { return isNum(draft.ratings[a.id]); });
+    var done = rated.filter(function (a) { return draft.why[a.id]; }).length;
+    $("#answers-count").textContent = done + " of " + rated.length + " rated " + (rated.length === 1 ? "emotion" : "emotions") + " answered" + (done < rated.length ? " · the rest are optional" : "");
+    var list = $("#answers-list");
+    list.innerHTML = "";
+    items.forEach(function (a) {
+      var v = draft.ratings[a.id], note = draft.why[a.id];
+      var b = el("button", {
+        type: "button", class: "answer" + (note ? "" : " missing") + (a.id === cur ? " current" : ""), "data-id": a.id,
+        title: note ? "Edit your answer for " + a.name : "Add a reason for " + a.name + " (optional)"
+      }, [
+        el("span", { class: "a-top" }, [
+          el("span", { class: "a-name" + (a.shadow ? " shadow" : ""), text: a.name }),
+          el("span", { class: "a-score", text: isNum(v) ? String(v) : "–" })
+        ]),
+        note ? el("span", { class: "a-text", text: note }) : el("span", { class: "a-missing", text: "No answer yet · Add why" })
+      ]);
+      b.addEventListener("click", function () { focusWhy(AXES.indexOf(a)); });
+      list.appendChild(el("li", null, [b]));
+    });
   }
   function focusWhy(idx) {
     activeAxis = idx; axisEngaged = true;
@@ -617,6 +666,11 @@
     ta.addEventListener("blur", function () { if (draft.why[AXES[activeAxis].id]) { draft.why[AXES[activeAxis].id] = ta.value.trim(); persistDraft(); } });
     // Esc hands the keyboard back to the chart so arrow and number keys rate again.
     ta.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); canvas.focus(); } });
+    // Skip: leave this one blank and jump to the next rated emotion that has no answer.
+    $("#why-next").addEventListener("click", function () {
+      var i = unansweredAfter(activeAxis);
+      if (i >= 0) focusWhy(i);
+    });
   }
 
   // ---------------------------------------------------------------- session fields
