@@ -34,7 +34,7 @@ jobs:
             console.log(M.AXES.length + " axes, " + Object.keys(R).length + " references OK");
           '
 
-      - name: Single-file bundle (TheoryOfFun.html) is up to date
+      - name: Cache-busting stamps and single-file bundle are up to date
         run: |
-          node tools/build-single-file.mjs "$RUNNER_TEMP/bundle.html"
-          diff -q "$RUNNER_TEMP/bundle.html" TheoryOfFun.html || { echo "::error::TheoryOfFun.html is stale. Run: node tools/build-single-file.mjs"; exit 1; }
+          node tools/build-single-file.mjs
+          git diff --exit-code -- index.html TheoryOfFun.html || { echo "::error::index.html stamps or TheoryOfFun.html are stale. Run: node tools/build-single-file.mjs and commit."; exit 1; }
