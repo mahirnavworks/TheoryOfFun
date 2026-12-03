@@ -99,12 +99,11 @@
       ctx.strokeStyle = k === 10 ? th.gridStrong : th.grid;
       ctx.stroke();
     }
-    // Diameters: one line per opposing pair.
+    // Diameters: one line per opposing pair (plain grid; the selected axis is drawn later as a hand).
     for (var p = 0; p < n / 2; p++) {
       var A = pointFor(g, p, n, 10), B = pointFor(g, p + n / 2, n, 10);
       ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
-      ctx.strokeStyle = (spec.activeAxis != null && (spec.activeAxis % (n / 2)) === p) ? th.gridStrong : th.grid;
-      ctx.lineWidth = (spec.activeAxis != null && (spec.activeAxis % (n / 2)) === p) ? 1.5 : 1;
+      ctx.strokeStyle = th.grid; ctx.lineWidth = 1;
       ctx.stroke();
     }
     // Ring numbers along the top axis.
@@ -122,6 +121,15 @@
       traceShape(ctx, g, valuesArray(axes, s.ratings));
       ctx.fillStyle = s.fill; ctx.fill();
     });
+    // Selected axis: a single radius from the centre, like a clock hand.
+    if (spec.activeAxis != null) {
+      var tip = pointFor(g, spec.activeAxis, n, 10);
+      ctx.beginPath(); ctx.moveTo(g.cx, g.cy); ctx.lineTo(tip.x, tip.y);
+      // Neutral ink (not a series colour) so the hand never reads as part of a shape.
+      ctx.strokeStyle = th.text; ctx.lineWidth = 2; ctx.lineCap = "round";
+      ctx.globalAlpha = 0.55; ctx.stroke(); ctx.lineCap = "butt";
+      ctx.beginPath(); ctx.arc(g.cx, g.cy, 3.5, 0, TAU); ctx.fillStyle = th.text; ctx.fill(); ctx.globalAlpha = 1;
+    }
     series.forEach(function (s) {
       traceShape(ctx, g, valuesArray(axes, s.ratings));
       ctx.setLineDash(s.dash || []);
@@ -148,29 +156,33 @@
       }
     });
 
-    // --- Labels around the outside.
-    var labelR = g.R + 18;
+    // --- Labels around the outside, drawn as pill buttons (click one to open its guide).
+    var boxes = labelBoxes(ctx, g, axes, spec);
     for (var j = 0; j < n; j++) {
-      var ax = axes[j];
-      var ang = axisAngle(j, n);
-      var cos = Math.cos(ang), sin = Math.sin(ang);
-      var lx = g.cx + labelR * cos, ly = g.cy + labelR * sin;
-      ctx.textAlign = Math.abs(cos) < 0.2 ? "center" : (cos > 0 ? "left" : "right");
-      ctx.textBaseline = Math.abs(sin) < 0.2 ? "middle" : (sin > 0 ? "top" : "bottom");
+      var ax = axes[j], b = boxes[j];
       var emph = spec.activeAxis === j || spec.hoverAxis === j;
-      ctx.font = (emph ? "700 " : "600 ") + Math.round(13 * ls) + "px " + font;
+      roundRect(ctx, b.x0, b.y0, b.w, b.h, b.h / 2);
+      ctx.fillStyle = emph ? (th.accentSoft || th.surface2 || th.surface) : (th.surface2 || th.surface);
+      ctx.fill();
+      ctx.lineWidth = emph ? 1.75 * ls : 1.25 * ls;
+      ctx.strokeStyle = emph ? (th.accent || th.text) : (ax.shadow ? th.shadow : (th.border || th.gridStrong));
+      ctx.stroke();
+      ctx.font = b.font;
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
       ctx.fillStyle = th.text;
-      var name = ax.name + (ax.shadow ? " ◆" : "");
-      ctx.fillText(name, lx, ly);
+      ctx.fillText(ax.name, b.x0 + b.padX, b.y0 + b.h / 2 + 0.5);
+      if (ax.shadow) {
+        ctx.fillStyle = th.shadowInk || th.shadow;
+        ctx.fillText(" ◆", b.x0 + b.padX + b.nameW, b.y0 + b.h / 2 + 0.5);
+      }
       if (spec.valueText) {
-        // value line under (or above, for labels in the top half) the name
         var txt = spec.valueText(ax);
         if (txt) {
           ctx.font = Math.round(11.5 * ls) + "px " + font;
           ctx.fillStyle = th.textMuted;
-          var dy = Math.round(15 * ls);
-          var vy = ctx.textBaseline === "bottom" ? ly - dy : ly + dy;
-          ctx.fillText(txt, lx, vy);
+          ctx.textAlign = "center";
+          ctx.textBaseline = b.valueAbove ? "bottom" : "top";
+          ctx.fillText(txt, b.x0 + b.w / 2, b.valueAbove ? b.y0 - 3 * ls : b.y0 + b.h + 3 * ls);
         }
       }
     }
@@ -178,23 +190,59 @@
     return g;
   }
 
-  // Label hit boxes (approximate) for click-to-open-info.
-  function labelHit(ctx, width, height, spec, x, y) {
-    var axes = spec.axes, n = axes.length;
-    var g = geometry(width, height, spec);
-    var labelR = g.R + 18;
-    var font = spec.font || "system-ui, 'Segoe UI', Roboto, sans-serif";
-    ctx.save();
-    ctx.font = "600 " + Math.round(13 * (spec.labelScale || 1)) + "px " + font;
-    for (var j = 0; j < n; j++) {
-      var ang = axisAngle(j, n), cos = Math.cos(ang), sin = Math.sin(ang);
-      var lx = g.cx + labelR * cos, ly = g.cy + labelR * sin;
-      var w = ctx.measureText(axes[j].name + "  ").width + 6, h = 34;
-      var x0 = Math.abs(cos) < 0.2 ? lx - w / 2 : (cos > 0 ? lx - 4 : lx - w + 4);
-      var y0 = Math.abs(sin) < 0.2 ? ly - 10 : (sin > 0 ? ly - 4 : ly - h + 4);
-      if (x >= x0 && x <= x0 + w && y >= y0 && y <= y0 + h) { ctx.restore(); return j; }
-    }
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  var LABEL_GAP = 16;
+  function pillMetrics(ctx, ax, ls, font) {
+    var f = "600 " + Math.round(13 * ls) + "px " + font;
+    ctx.save(); ctx.font = f;
+    var nameW = ctx.measureText(ax.name).width;
+    var full = ctx.measureText(ax.name + (ax.shadow ? " ◆" : "")).width;
     ctx.restore();
+    var padX = Math.round(10 * ls), h = Math.round(24 * ls);
+    return { font: f, nameW: nameW, w: Math.ceil(full + padX * 2), h: h, padX: padX };
+  }
+
+  // Where each pill sits: its nearest edge touches a point just outside the 10-ring, in the
+  // direction of its axis. Shared by drawing and hit-testing so they always agree.
+  function labelBoxes(ctx, g, axes, spec) {
+    var n = axes.length, ls = spec.labelScale || 1;
+    var font = spec.font || "system-ui, 'Segoe UI', Roboto, sans-serif";
+    var r = g.R + LABEL_GAP;
+    return axes.map(function (ax, j) {
+      var m = pillMetrics(ctx, ax, ls, font);
+      var ang = axisAngle(j, n), cos = Math.cos(ang), sin = Math.sin(ang);
+      var lx = g.cx + r * cos, ly = g.cy + r * sin;
+      var x0 = Math.abs(cos) < 0.2 ? lx - m.w / 2 : (cos > 0 ? lx : lx - m.w);
+      var y0 = Math.abs(sin) < 0.2 ? ly - m.h / 2 : (sin > 0 ? ly : ly - m.h);
+      return { x0: x0, y0: y0, w: m.w, h: m.h, padX: m.padX, nameW: m.nameW, font: m.font, valueAbove: sin < -0.2 };
+    });
+  }
+
+  // How much room to leave around the circle so no pill (or its value line) is clipped.
+  function labelPadFor(ctx, axes, ls, font) {
+    font = font || "system-ui, 'Segoe UI', Roboto, sans-serif";
+    var maxW = 0, h = 0;
+    axes.forEach(function (ax) { var m = pillMetrics(ctx, ax, ls, font); maxW = Math.max(maxW, m.w); h = m.h; });
+    return Math.ceil(Math.max(maxW, h + 18 * ls) + LABEL_GAP + 6);
+  }
+
+  // Which pill (if any) is under the pointer, for click-to-open-info.
+  function labelHit(ctx, width, height, spec, x, y) {
+    var g = geometry(width, height, spec);
+    var boxes = labelBoxes(ctx, g, spec.axes, spec);
+    for (var j = 0; j < boxes.length; j++) {
+      var b = boxes[j];
+      if (x >= b.x0 - 3 && x <= b.x0 + b.w + 3 && y >= b.y0 - 3 && y <= b.y0 + b.h + 3) return j;
+    }
     return -1;
   }
 
@@ -213,12 +261,12 @@
     // project onto the axis direction so dragging slightly off-axis still works
     var proj = dx * Math.cos(a) + dy * Math.sin(a);
     var value = Math.round(Math.max(0, proj) / g.R * 10);
-    value = Math.max(1, Math.min(10, value));
+    value = Math.max(0, Math.min(10, value)); // 0 = felt not at all (blank = not rated)
     return { axis: axis, value: value, dist: dist, R: g.R, inside: dist <= g.R * 1.12 };
   }
 
   window.TOF_CHART = {
-    draw: draw, traceShape: traceShape, pick: pick, labelHit: labelHit, geometry: geometry,
+    draw: draw, traceShape: traceShape, pick: pick, labelHit: labelHit, labelPadFor: labelPadFor, geometry: geometry,
     axisAngle: axisAngle, pointFor: pointFor
   };
 })();

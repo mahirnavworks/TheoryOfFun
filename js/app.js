@@ -15,7 +15,7 @@
   var draft = blankDraft();          // the playtest currently being rated
   var loadedId = null;               // id of saved playtest loaded into the draft, if any
   var editTarget = false;            // true => dragging edits the game's target shape
-  var activeAxis = 0, hoverAxis = null, dragAxis = null;
+  var activeAxis = 0, hoverAxis = null, dragAxis = null, lastKey = null, centerPending = false, axisEngaged = false;
 
   function blankDraft(prev) {
     return {
@@ -108,12 +108,17 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
   function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
   function isNum(v) { return typeof v === "number" && isFinite(v); }
-  function clampRating(v) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(1, Math.min(10, v)) : null; }
+  function clampRating(v) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(0, Math.min(10, v)) : null; }
 
   var toastTimer = null;
-  function toast(msg, ms) {
+  function toast(msg, ms, action) {
     var t = $("#toast");
     t.textContent = msg; t.hidden = false;
+    if (action) {
+      t.appendChild(el("button", { class: "toast-action", type: "button", text: action.label, onclick: function () {
+        t.hidden = true; clearTimeout(toastTimer); action.fn();
+      } }));
+    }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { t.hidden = true; }, ms || 2600);
   }
@@ -152,7 +157,8 @@
     return {
       surface: cssVar("--surface"), text: cssVar("--text"), textMuted: cssVar("--muted"),
       grid: cssVar("--grid"), gridStrong: cssVar("--grid-strong"), shadow: cssVar("--shadow-band"),
-      target: cssVar("--target")
+      target: cssVar("--target"), surface2: cssVar("--surface-2"), border: cssVar("--border"),
+      accent: cssVar("--accent"), accentSoft: cssVar("--accent-soft"), shadowInk: cssVar("--shadow-ink")
     };
   }
   function seriesColor(slot) { return cssVar("--s" + (slot + 1)); }
@@ -240,24 +246,18 @@
     var target = gameTarget();
     var spec = {
       axes: AXES, theme: chartTheme(), series: buildSeries(),
-      activeAxis: activeAxis, hoverAxis: hoverAxis,
+      activeAxis: axisEngaged ? activeAxis : null, hoverAxis: hoverAxis,
       labelScale: cssSize < 400 ? 0.74 : (cssSize < 520 ? 0.85 : 1),
       valueText: function (ax) {
+        // Only show what exists: the rating, the target, both, or nothing.
         var v = draft.ratings[ax.id];
-        var s = isNum(v) ? String(v) : "–";
-        if (target && isNum(target[ax.id]) && store.ui.showTarget !== false) s += " · target " + target[ax.id];
-        return s;
+        var t = target && store.ui.showTarget !== false && isNum(target[ax.id]) ? "target " + target[ax.id] : "";
+        if (isNum(v)) return t ? v + " · " + t : String(v);
+        return t;
       }
     };
-    if (cssSize < 640 && ctx) {
-      // On small screens, reserve exactly enough room for the widest label so none are clipped.
-      ctx.save();
-      ctx.font = "700 " + Math.round(13 * spec.labelScale) + "px system-ui, 'Segoe UI', Roboto, sans-serif";
-      var mw = 0;
-      AXES.forEach(function (a) { mw = Math.max(mw, ctx.measureText(a.name + " ◆").width); });
-      ctx.restore();
-      spec.labelPad = Math.ceil(mw + 24);
-    }
+    // Reserve exactly enough room around the circle for the widest label pill.
+    if (ctx) spec.labelPad = C.labelPadFor(ctx, AXES, spec.labelScale);
     return Object.assign(spec, extra || {});
   }
   function render() {
@@ -293,7 +293,8 @@
     var r = editableRatings(), best = -1, bestD = 18;
     for (var i = 0; i < N; i++) {
       var v = r[AXES[i].id];
-      var p = C.pointFor(g, i, N, isNum(v) ? v : 0);
+      if (!isNum(v) || v * g.R / 10 < 14) continue; // points at/near the centre overlap; pick those by direction instead
+      var p = C.pointFor(g, i, N, v);
       var d = Math.hypot(p.x - x, p.y - y);
       if (d < bestD) { bestD = d; best = i; }
     }
@@ -313,6 +314,11 @@
       if (lab >= 0) { activeAxis = lab; openInfo(AXES[lab].id); render(); return; }
       var pick = C.pick(cssSize, cssSize, chartSpec(), p.x, p.y, null);
       if (!pick.inside) return;
+      axisEngaged = true;
+      canvas.setPointerCapture(ev.pointerId);
+      hideTooltip();
+      ev.preventDefault();
+      if (pick.dist < 14) { centerPending = true; return; } // wait to see which way the drag goes
       var np = nearPoint(p.x, p.y);
       dragAxis = np >= 0 ? np : pick.axis;
       activeAxis = dragAxis;
@@ -324,6 +330,12 @@
     });
     canvas.addEventListener("pointermove", function (ev) {
       var p = localXY(ev);
+      if (centerPending) {
+        var pk = C.pick(cssSize, cssSize, chartSpec(), p.x, p.y, null);
+        if (pk.dist < 16) return;
+        centerPending = false;
+        dragAxis = pk.axis; activeAxis = dragAxis;
+      }
       if (dragAxis != null) {
         var v = C.pick(cssSize, cssSize, chartSpec(), p.x, p.y, dragAxis).value;
         var cur = editableRatings()[AXES[dragAxis].id];
@@ -338,26 +350,65 @@
       if (h != null) showTooltip(h, p); else hideTooltip();
     });
     function endDrag(ev) {
-      if (dragAxis != null) {
-        dragAxis = null;
-        try { canvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
-      }
+      centerPending = false;
+      dragAxis = null;
+      try { canvas.releasePointerCapture(ev.pointerId); } catch (e) { /* ignore */ }
     }
     canvas.addEventListener("pointerup", endDrag);
     canvas.addEventListener("pointercancel", endDrag);
     canvas.addEventListener("pointerleave", function () { hoverAxis = null; hideTooltip(); render(); });
-    canvas.addEventListener("keydown", function (ev) {
-      var k = ev.key;
-      if (k === "ArrowRight" || k === "ArrowDown") { activeAxis = (activeAxis + 1) % N; }
-      else if (k === "ArrowLeft" || k === "ArrowUp") { activeAxis = (activeAxis + N - 1) % N; }
-      else if (/^[0-9]$/.test(k)) { setRating(activeAxis, k === "0" ? 10 : Number(k)); }
-      else if (k === "Delete" || k === "Backspace") { setRating(activeAxis, null); }
-      else if (k === "Enter" || k === "i") { openInfo(AXES[activeAxis].id); }
+    document.addEventListener("keydown", onAxisKey);
+  }
+
+  // Keyboard model, the same everywhere:
+  //   Left/Right  move the selected axis. This works from anywhere on the page, except while
+  //               typing in a text box, date, dropdown or the outcome sliders.
+  //   Up/Down, 0-9 (1 then 0 = 10), Del, Enter  act on the selected axis when the chart or
+  //               one of the emotion sliders has focus (so they never hijack page scrolling).
+  function onAxisKey(ev) {
+    if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if ($("#model-dialog").open) return;
+    var t = ev.target || document.body, tag = t.tagName;
+    var isRange = tag === "INPUT" && t.type === "range";
+    var isAxisSlider = isRange && !!t.closest("#sliders");
+    var typing = (tag === "INPUT" && !isRange && t.type !== "checkbox" && t.type !== "radio" && t.type !== "button") ||
+      tag === "TEXTAREA" || tag === "SELECT" || t.isContentEditable || (isRange && !isAxisSlider);
+    if (typing) return;
+    var k = ev.key;
+    var local = t === canvas || isAxisSlider;
+    var moved = false;
+    if (k === "ArrowRight" || k === "ArrowLeft") {
+      activeAxis = (activeAxis + (k === "ArrowRight" ? 1 : N - 1)) % N;
+      moved = true;
+    } else if (!local) {
+      return;
+    } else {
+      var cur = editableRatings()[AXES[activeAxis].id];
+      if (k === "ArrowUp") setRating(activeAxis, isNum(cur) ? Math.min(10, cur + 1) : 1);
+      else if (k === "ArrowDown") setRating(activeAxis, isNum(cur) ? Math.max(0, cur - 1) : 0);
+      else if (/^[0-9]$/.test(k)) {
+        // "1" then "0" in quick succession on the same axis types 10; a lone "0" is 0.
+        var now = Date.now();
+        var ten = k === "0" && lastKey && lastKey.key === "1" && lastKey.axis === activeAxis && now - lastKey.t < 900;
+        setRating(activeAxis, ten ? 10 : Number(k));
+        lastKey = { key: k, axis: activeAxis, t: now };
+      }
+      else if (k === "Delete" || k === "Backspace") setRating(activeAxis, null);
+      else if (k === "Enter") openInfo(AXES[activeAxis].id);
       else return;
-      ev.preventDefault();
-      syncSliders();
-      render();
-    });
+    }
+    ev.preventDefault();
+    axisEngaged = true;
+    if (moved) {
+      if (isAxisSlider) {
+        var next = $('#sliders .srow[data-id="' + AXES[activeAxis].id + '"] input[type=range]');
+        if (next) next.focus();
+      }
+      if ($("#drawer").classList.contains("open")) openInfo(AXES[activeAxis].id, { keepFocus: true });
+    }
+    syncSliders();
+    markActiveRow();
+    render();
   }
 
   function showTooltip(axisIdx, p) {
@@ -393,7 +444,7 @@
     });
     if (!diffs.length) return null;
     var mad = diffs.reduce(function (s, x) { return s + Math.abs(x.d); }, 0) / diffs.length;
-    var score = Math.round(100 - mad / 9 * 100);
+    var score = Math.round(100 - mad / 10 * 100);
     diffs.sort(function (a, b) { return Math.abs(b.d) - Math.abs(a.d); });
     return { score: score, n: diffs.length, gaps: diffs.filter(function (x) { return Math.abs(x.d) >= 2; }).slice(0, 3) };
   }
@@ -402,7 +453,7 @@
     var target = gameTarget();
     if (!target || editTarget) { box.hidden = true; return; }
     var m = matchScore(draft.ratings, target);
-    if (!m) { box.hidden = false; box.innerHTML = "<span>Rate some axes to see how close this playtest is to the target shape.</span>"; return; }
+    if (!m) { box.hidden = true; return; }
     var gaps = m.gaps.length ? "Biggest gaps: " + m.gaps.map(function (g) {
       return "<strong>" + esc(g.axis.name) + "</strong> " + (g.d > 0 ? "+" : "") + g.d;
     }).join(", ") : "No axis is more than 1 point off target.";
@@ -412,39 +463,29 @@
 
   // ---------------------------------------------------------------- legend
   function renderLegend() {
+    // One compact, wrapping row: what is drawn on the chart, plus the shadow-emotion key.
     var lg = $("#legend");
     lg.innerHTML = "";
-    var series = buildSeries();
-    var ul = el("ul");
-    series.slice().reverse().forEach(function (s) {
+    buildSeries().slice().reverse().forEach(function (s) {
       var dashed = s.dash && s.dash.length && s.dash[1] ? (s.dash[0] <= 2 ? " dotted" : " dashed") : "";
-      ul.appendChild(el("li", null, [el("i", { class: "swatch" + dashed, style: "border-top-color:" + s.color }), el("span", { text: s.label })]));
+      lg.appendChild(el("span", { class: "legend-item", title: s.label }, [
+        el("i", { class: "swatch" + dashed, style: "border-top-color:" + s.color }), el("span", { class: "legend-label", text: s.label })]));
     });
-    lg.appendChild(el("div", null, [el("h4", { text: "On the chart" }), ul]));
-
-    var key = el("ul");
-    key.appendChild(el("li", null, [el("i", { class: "swatch band" }), el("span", { text: "◆ Shadow emotion: unpleasant in the moment, but a game may want it" })]));
-    key.appendChild(el("li", null, [el("i", { class: "swatch", style: "border-top-color:var(--grid-strong);border-top-width:1px" }), el("span", { text: "Each line through the centre joins an opposing pair" })]));
-    key.appendChild(el("li", null, [el("span", { text: "Rings at 2 · 4 · 6 · 8 · 10. All 10s draw a perfect circle." })]));
-    lg.appendChild(el("div", null, [el("h4", { text: "How to read it" }), key]));
-
-    var chips = el("div", { class: "axis-chips" });
-    AXES.forEach(function (a) {
-      chips.appendChild(el("button", { class: "chip" + (a.shadow ? " shadow" : ""), type: "button", title: a.aka, onclick: function () { openInfo(a.id); } }, [a.name]));
-    });
-    lg.appendChild(el("div", { class: "key-axes" }, [el("h4", { text: "Emotions (click for definition, design levers, signs, sources)" }), chips]));
+    lg.appendChild(el("span", { class: "legend-item", title: "Unpleasant in the moment, but a game may deliberately want it" }, [
+      el("i", { class: "swatch band" }), el("span", { class: "legend-label", text: "◆ Shadow emotion" })]));
+    lg.appendChild(el("button", { class: "legend-help", type: "button", onclick: openModel, text: "How to read the chart" }));
   }
 
   // ---------------------------------------------------------------- sliders
   function sliderRow(item, value, onChange, onClear, isOutcome) {
     var row = el("div", { class: "srow" + (isNum(value) ? "" : " unrated"), "data-id": item.id });
     var name = el("button", { class: "sname" + (item.shadow ? " shadow" : ""), type: "button", title: "About " + item.name, onclick: function () { openInfo(item.id); } }, [item.name]);
-    var range = el("input", { type: "range", min: 1, max: 10, step: 1, value: isNum(value) ? value : 5, "aria-label": item.name + " rating, 1 to 10" });
+    var range = el("input", { type: "range", min: 0, max: 10, step: 1, value: isNum(value) ? value : 5, "aria-label": item.name + " rating, 0 to 10" });
     var val = el("span", { class: "sval", text: isNum(value) ? String(value) : "–" });
     var clr = el("button", { class: "sclear", type: "button", title: "Clear " + item.name, "aria-label": "Clear " + item.name, text: "×" });
     range.addEventListener("input", function () { onChange(Number(range.value)); });
     range.addEventListener("pointerdown", function () { if (!isOutcome) { activeAxis = AXES.indexOf(item); render(); } });
-    range.addEventListener("focus", function () { if (!isOutcome) { activeAxis = AXES.indexOf(item); render(); markActiveRow(); } });
+    range.addEventListener("focus", function () { if (!isOutcome) { axisEngaged = true; activeAxis = AXES.indexOf(item); render(); markActiveRow(); } });
     clr.addEventListener("click", onClear);
     row.appendChild(name); row.appendChild(range); row.appendChild(val); row.appendChild(clr);
     return row;
@@ -566,6 +607,36 @@
     loadedId = null;
     persistDraft();
     syncFields(); renderSliders(); renderSaved(); renderLegend(); render();
+  }
+
+  // ---------------------------------------------------------------- reset
+  // Back to a blank chart: no ratings, outcomes, overlays or shared-link overlay. The game's
+  // target shape (if any) is kept, and saved playtests are never touched. Undo is offered.
+  function resetChart() {
+    var hasAnything = Object.keys(draft.ratings).length || Object.keys(draft.outcomes).length ||
+      checkedIds().length || store.ui.showAverage || sharedView || loadedId;
+    if (!hasAnything) { toast(gameTarget() ? "Already blank. Only the target is showing." : "Already blank."); return; }
+    var snap = {
+      ratings: Object.assign({}, draft.ratings), outcomes: Object.assign({}, draft.outcomes), loadedId: loadedId,
+      checked: checkedIds().slice(), showAverage: !!store.ui.showAverage
+    };
+    draft.ratings = {}; draft.outcomes = {};
+    loadedId = null;
+    store.ui.checked = []; store.ui.showAverage = false;
+    if (sharedView) closeShare();
+    if (editTarget) { editTarget = false; syncEditTargetUI(); }
+    axisEngaged = false; activeAxis = 0;
+    persist(); persistDraft();
+    syncFields(); syncPresetSelect(); renderSliders(); renderSaved(); renderLegend(); render();
+    toast(gameTarget() ? "Reset. The target shape is kept." : "Reset to a blank chart.", 6000, { label: "Undo", fn: function () {
+      draft.ratings = snap.ratings; draft.outcomes = snap.outcomes;
+      loadedId = snap.loadedId && store.playtests.some(function (p) { return p.id === snap.loadedId; }) ? snap.loadedId : null;
+      store.ui.checked = snap.checked.filter(function (id) { return store.playtests.some(function (p) { return p.id === id; }); });
+      store.ui.showAverage = snap.showAverage;
+      persist(); persistDraft();
+      syncFields(); renderSliders(); renderSaved(); renderLegend(); render();
+      toast("Reset undone.");
+    } });
   }
 
   // ---------------------------------------------------------------- saved list & compare
@@ -720,7 +791,7 @@
     var link = r.doi ? "https://doi.org/" + r.doi : r.url;
     return "<li>" + esc(r.cite) + (link ? ' <a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(r.doi ? "doi:" + r.doi : "link") + "</a>" : "") + "</li>";
   }
-  function openInfo(id) {
+  function openInfo(id, opts) {
     var a = M.byId[id];
     var o = M.OUTCOMES.find(function (x) { return x.id === id; });
     var body = $("#drawer-body");
@@ -752,7 +823,7 @@
     var d = $("#drawer");
     d.classList.add("open"); d.setAttribute("aria-hidden", "false");
     $("#scrim").hidden = false;
-    $("#drawer-close").focus();
+    if (!opts || !opts.keepFocus) $("#drawer-close").focus();
   }
   function closeInfo() {
     var d = $("#drawer");
@@ -770,7 +841,7 @@
     }
     $("#model-body").innerHTML =
       '<h2 id="model-title">How the model works</h2>' +
-      "<p>The chart has <strong>" + N + " axes in " + (N / 2) + " opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (1 = barely, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
+      "<p>The chart has <strong>" + N + " axes in " + (N / 2) + " opposing pairs</strong>. Each axis asks one question: <em>how strongly did this playtest make you feel X?</em> (0 = not at all, 10 = intensely; leave it blank if it doesn't apply). Opposite ends of a pair sit directly across the circle, joined by a line through the centre.</p>" +
       "<p><strong>Negative emotions are first-class axes</strong> (◆ shadow emotions: " + AXES.filter(function (a) { return a.shadow; }).map(function (a) { return a.name; }).join(", ") + "). Games research shows players seek and enjoy experiences built on fear, struggle, grudges and sadness, so the chart treats them as ingredients to design, not defects to minimise. Three pairs are <em>arcs</em> whose payoff needs the setup: Tension → Relief, Frustration → Fiero and Anger → Payback sit directly across from each other. A horror game, a soulslike or a revenge story should stretch along those diameters.</p>" +
       "<p><strong>Bigger is not better.</strong> Enjoyment of fear, for example, peaks at moderate levels. Set a <em>target shape</em> for your game (start from an illustrative preset or drag your own) and judge playtests by how well they match it. Overall fun and absorption are rated separately, so you can learn which shapes your testers actually enjoy.</p>" +
       '<table class="pairs-table"><thead><tr><th>Pair</th><th>One end</th><th></th><th>Other end</th><th>Why they are paired</th></tr></thead><tbody>' + rows + "</tbody></table>" +
@@ -823,7 +894,7 @@
     var sc = sq.getContext("2d");
     var savedHover = hoverAxis;
     C.draw(sc, size, size, chartSpec({
-      activeAxis: null, hoverAxis: null, labelScale: 1.7, labelPad: 175,
+      activeAxis: null, hoverAxis: null, labelScale: 1.7, labelPad: C.labelPadFor(sc, AXES, 1.7),
       series: buildSeries().filter(function (s) { return Object.keys(s.ratings || {}).length; }).map(function (s) { return Object.assign({}, s, { lineWidth: (s.lineWidth || 2) * 1.6, points: s.kind === "current" || s.kind === "overlay", editable: false }); })
     }));
     hoverAxis = savedHover;
@@ -847,7 +918,7 @@
     ly += rowH;
     c.fillStyle = th.shadow; c.fillRect(64, ly - 6, 40, 12);
     c.fillStyle = th.textMuted; c.font = "22px " + font;
-    c.fillText("◆ shadow emotion (unpleasant in the moment, but a game may want it)   ·   1–10 scale", 116, ly);
+    c.fillText("◆ shadow emotion (unpleasant in the moment, but a game may want it)   ·   0–10 scale", 116, ly);
     c.textAlign = "right"; c.fillText("Theory of Fun · playtest radar", W - 64, H - 64);
     c.textAlign = "left";
     if (draft.notes) {
@@ -1150,6 +1221,7 @@
     bindShare();
     $("#btn-save").addEventListener("click", function () { savePlaytest(false); });
     $("#btn-save-new").addEventListener("click", function () { savePlaytest(true); });
+    $("#btn-reset").addEventListener("click", resetChart);
     $("#btn-new").addEventListener("click", function () {
       var hasRatings = Object.keys(draft.ratings).length;
       if (hasRatings && !loadedId && !window.confirm("Clear the current unsaved ratings?")) return;
@@ -1188,7 +1260,7 @@
       getStore: function () { return JSON.parse(JSON.stringify(store)); },
       getDraft: function () { return JSON.parse(JSON.stringify(draft)); },
       setRating: function (id, v) { var i = AXES.findIndex(function (a) { return a.id === id; }); if (i >= 0) setRating(i, v); },
-      importData: importData, exportPayload: exportPayload, shareLink: shareLink, addShared: addShared, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
+      importData: importData, exportPayload: exportPayload, shareLink: shareLink, addShared: addShared, reset: resetChart, activeAxis: function () { return activeAxis; }, geometry: function () { return C.geometry(cssSize, cssSize, chartSpec()); }, exportCanvas: exportCanvas, openInfo: openInfo, loadPlaytest: loadPlaytest
     };
   }
 

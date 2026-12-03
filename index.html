@@ -5,14 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Theory of Fun · Playtest Radar</title>
   <meta name="description" content="Rate how strongly a playtest made you feel 18 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='none' stroke='%233987e5' stroke-width='5'/%3E%3Cpath d='M32 10 L48 28 L44 48 L22 50 L14 30 Z' fill='%233987e5' opacity='.55'/%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" href="assets/favicon-64.png">
+  <link rel="apple-touch-icon" href="assets/monkey-studios-mark.png">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <a class="skip" href="#rate-panel">Skip to rating controls</a>
   <header class="topbar">
     <div class="brand">
-      <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="none" stroke="currentColor" stroke-width="4" opacity=".35"/><path d="M32 9 L50 27 L45 49 L21 51 L13 30 Z" fill="currentColor" opacity=".85"/></svg>
+      <a class="brand-link" href="https://monkeystudios.io" target="_blank" rel="noopener" title="Monkey Studios: monkeystudios.io">
+        <img class="brand-mark" src="assets/monkey-studios-mark.png" alt="Monkey Studios" width="192" height="192">
+      </a>
       <div>
         <h1>Theory of Fun</h1>
         <p class="tagline">Playtest emotion radar</p>
@@ -46,6 +49,7 @@
           </select>
         </div>
         <button class="btn small" id="btn-edit-target" type="button" aria-pressed="false" title="Drag the dashed target shape instead of the ratings">Edit target</button>
+        <button class="btn small" id="btn-reset" type="button" title="Clear every rating, outcome and overlay. A target shape stays.">Reset</button>
         <span class="toolbar-spacer"></span>
         <button class="btn small primary" id="btn-copy-image" type="button" title="Copy the chart as an image (paste straight into Discord)">Copy image</button>
         <button class="btn small" id="btn-download-image" type="button" title="Download the chart as a PNG">Download PNG</button>
@@ -53,14 +57,15 @@
       </div>
       <div class="mode-hint" id="mode-hint" hidden>Editing the <strong>target</strong> for <span id="mode-hint-game"></span>. Drag the dashed shape, then click <em>Done</em>.</div>
       <div class="chart-wrap" id="chart-wrap">
-        <canvas id="chart" tabindex="0" role="img" aria-label="Radar chart of emotion ratings. Use the sliders in the Rate panel, or focus the chart and use arrow keys and number keys."></canvas>
+        <canvas id="chart" tabindex="0" role="img" aria-label="Radar chart of emotion ratings from 0 to 10. Use the sliders in the Rate panel, or focus the chart and use arrow keys and number keys."></canvas>
         <div class="tooltip" id="tooltip" role="status" hidden></div>
       </div>
-      <p class="chart-help">Drag a point, or click along an axis, to rate it. Click an emotion's name to read about it. With the chart focused, <kbd>←</kbd>/<kbd>→</kbd> picks an axis, <kbd>1</kbd>–<kbd>9</kbd> and <kbd>0</kbd> (=10) rate it, and <kbd>Del</kbd> clears it.</p>
+      <p class="chart-help">Drag a point to rate it 0&ndash;10 (centre = 0). Click an emotion's name to see what it means.
+        <span class="kbd-tip" tabindex="0" title="← → move the selected axis (works anywhere except text boxes) · with the chart or an emotion slider focused: ↑ ↓ nudge · 0–9 set (type 1 then 0 for 10) · Del clears · Enter opens its guide">Keyboard shortcuts</span></p>
 
       <div class="match" id="match" hidden></div>
 
-      <div class="legend" id="legend" aria-label="Legend"></div>
+      <div class="legend" id="legend" role="group" aria-label="Legend"></div>
     </section>
 
     <!-- Side column -->
@@ -174,7 +179,13 @@
 
   <footer class="footer">
     <span>Theory of Fun: a free, open playtest tool. All data stays in this browser unless you export it.</span>
-    <a href="https://github.com/mahirnav/TheoryOfFun" target="_blank" rel="noopener">Source &amp; references</a>
+    <span class="footer-links">
+      <a href="https://github.com/mahirnav/TheoryOfFun" target="_blank" rel="noopener">Source &amp; references</a>
+      <a class="studio-link" href="https://monkeystudios.io" target="_blank" rel="noopener" title="Monkey Studios: monkeystudios.io">
+        <span>Made by</span>
+        <img class="studio-logo" src="assets/monkey-studios-logo.png" alt="Monkey Studios" width="1110" height="252">
+      </a>
+    </span>
   </footer>
 
   <script src="js/references.js"></script>

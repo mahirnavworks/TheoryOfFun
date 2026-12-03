@@ -182,7 +182,7 @@ try {
 
   // ---- Rate by real mouse drag on the chart (Excitement is the top axis)
   const g = await evaluate(`(() => { const r = document.querySelector('#chart').getBoundingClientRect();
-    const s = r.width; const geo = window.TOF_CHART.geometry(s, s, {}); return { left: r.left, top: r.top, cx: geo.cx, cy: geo.cy, R: geo.R }; })()`);
+    const geo = window.TOF_APP.geometry(); return { left: r.left, top: r.top, cx: geo.cx, cy: geo.cy, R: geo.R }; })()`);
   await drag(g.left + g.cx, g.top + g.cy - g.R * 0.3, g.left + g.cx, g.top + g.cy - g.R * 0.8);
   const ex = await evaluate("window.TOF_APP.getDraft().ratings.excitement");
   check("Dragging on the chart sets a rating", ex === 8, `excitement = ${ex} (expected 8)`);
@@ -198,6 +198,58 @@ try {
   await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))");
   await evaluate("document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: '7', bubbles: true }))");
   check("Keyboard rating works", (await evaluate("window.TOF_APP.getDraft().ratings.relief")) === 7);
+  const key = (k) => evaluate(`document.querySelector('#chart').dispatchEvent(new KeyboardEvent('keydown', { key: ${JSON.stringify(k)}, bubbles: true }))`);
+  await key("0");
+  check("Keyboard 0 sets 0 (felt not at all)", (await evaluate("window.TOF_APP.getDraft().ratings.relief")) === 0);
+  await key("1"); await key("0");
+  check("Typing 1 then 0 sets 10", (await evaluate("window.TOF_APP.getDraft().ratings.relief")) === 10);
+  await key("ArrowDown");
+  check("Arrow down nudges the value", (await evaluate("window.TOF_APP.getDraft().ratings.relief")) === 9);
+
+  // ---- Left/Right move the axis from anywhere except text entry (real key presses via DevTools)
+  const press = async (key) => {
+    const code = { ArrowRight: 39, ArrowLeft: 37 }[key];
+    await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: key, windowsVirtualKeyCode: code });
+    await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
+  };
+  const axisNow = () => evaluate("window.TOF_APP.activeAxis()");
+  await evaluate("document.querySelector('#btn-new').focus(); true");
+  let a0 = await axisNow(); await press("ArrowRight");
+  check("Right arrow moves the axis while a button has focus", (await axisNow()) === (a0 + 1) % N);
+  await evaluate("document.activeElement.blur(); document.body.focus(); true");
+  a0 = await axisNow(); await press("ArrowLeft");
+  check("Left arrow moves the axis with nothing focused", (await axisNow()) === (a0 + N - 1) % N);
+  await evaluate("document.querySelector('#f-notes').focus(); true");
+  a0 = await axisNow(); await press("ArrowRight");
+  check("Arrows are left alone while typing in Notes", (await axisNow()) === a0);
+  await evaluate(`document.querySelector('#sliders .srow[data-id="sensation"] input').focus(); true`);
+  const sensBefore = await evaluate("window.TOF_APP.getDraft().ratings.sensation ?? null");
+  await press("ArrowRight");
+  const sl = await evaluate("({ axis: window.TOF_MODEL.AXES[window.TOF_APP.activeAxis()].id, focused: document.activeElement.closest('.srow')?.dataset.id })");
+  check("On a slider, Right arrow moves to the next emotion instead of changing the value",
+    sl.axis === "agency" && sl.focused === "agency" && (await evaluate("window.TOF_APP.getDraft().ratings.sensation ?? null")) === sensBefore, JSON.stringify(sl));
+
+  // ---- Drag a point all the way into the centre -> 0
+  const tAng = -Math.PI / 2 + (await idx("tension")) * (2 * Math.PI) / N;
+  await drag(g.left + g.cx + Math.cos(tAng) * g.R * 0.6, g.top + g.cy + Math.sin(tAng) * g.R * 0.6, g.left + g.cx + Math.cos(tAng) * 2, g.top + g.cy + Math.sin(tAng) * 2);
+  check("Dragging a point into the centre rates it 0", (await evaluate("window.TOF_APP.getDraft().ratings.tension")) === 0);
+  check("Sliders go down to 0", await evaluate("document.querySelector('#sliders input[type=range]').min === '0'"));
+  // With several 0s stacked at the centre, a drag from the centre locks onto the direction pulled.
+  await evaluate("window.TOF_APP.setRating('calm', 0); window.TOF_APP.setRating('wonder', 0); true");
+  const wdAng = -Math.PI / 2 + (await idx("wonder")) * (2 * Math.PI) / N;
+  await drag(g.left + g.cx, g.top + g.cy, g.left + g.cx + Math.cos(wdAng) * g.R * 0.5, g.top + g.cy + Math.sin(wdAng) * g.R * 0.5);
+  const zs = await evaluate("(() => { const r = window.TOF_APP.getDraft().ratings; return { wonder: r.wonder, calm: r.calm, tension: r.tension }; })()");
+  check("Dragging out of the centre picks the axis you pull toward", zs.wonder === 5 && zs.calm === 0 && zs.tension === 0, JSON.stringify(zs));
+
+  // ---- Studio logo link
+  const logo = await evaluate(`(() => {
+    const links = [...document.querySelectorAll('a.brand-link, a.studio-link')];
+    const imgs = [...document.querySelectorAll('img.brand-mark, img.studio-logo')];
+    const icon = document.querySelector('link[rel=icon]');
+    return { n: links.length, hrefs: links.map(x => x.href), imgs: imgs.length, loaded: imgs.every(i => i.complete && i.naturalWidth > 0), icon: !!icon && (icon.getAttribute('href').includes('favicon') || icon.getAttribute('href').startsWith('data:image/png')) };
+  })()`);
+  check("Monkey Studios logo (header) and wordmark (footer) link to monkeystudios.io and load; favicon set",
+    logo.n === 2 && logo.hrefs.every((h) => h === "https://monkeystudios.io/") && logo.imgs === 2 && logo.loaded && logo.icon, JSON.stringify(logo));
 
   // ---- Session details, target, remaining ratings
   await typeInto("#f-game", "Moss Garden");
@@ -215,8 +267,8 @@ try {
 
   // ---- Open info panel by clicking an emotion name ON THE CHART (Wonder, index 6)
   const wAng = -Math.PI / 2 + (await idx("wonder")) * (2 * Math.PI) / N;
-  const lr = g.R + 18;
-  await click(g.left + g.cx + Math.cos(wAng) * lr + 12, g.top + g.cy + Math.sin(wAng) * lr + 6);
+  const lr = g.R + 16 + 10;
+  await click(g.left + g.cx + Math.cos(wAng) * lr + 14, g.top + g.cy + Math.sin(wAng) * lr + 4);
   await sleep(350);
   const drawer = await evaluate(`(() => { const d = document.querySelector('#drawer'); const t = d.innerText; return { open: d.classList.contains('open'), title: d.querySelector('h2')?.textContent,
       hasDef: /Definition/i.test(t), hasLevers: /Design levers/i.test(t), hasSigns: /spot it/i.test(t), hasSources: /Sources/i.test(t), links: d.querySelectorAll('.refs a').length }; })()`);
@@ -263,9 +315,21 @@ try {
     await sleep(100);
   }
   const ov = await evaluate("window.TOF_APP.getStore().ui.checked.length");
-  check("Two saved playtests overlaid for comparison", ov === 2, `${ov} overlays; legend: ${await evaluate("document.querySelector('#legend ul').innerText.replace(/\\n/g, ' | ')")}`);
+  check("Two saved playtests overlaid for comparison", ov === 2, `${ov} overlays; legend: ${await evaluate("document.querySelector('#legend').innerText.replace(/\\n/g, ' | ')")}`);
   check("Side-by-side comparison table shown", await evaluate("document.querySelectorAll('#compare tbody tr').length === " + N));
   await screenshot("05-two-playtests-overlaid.png");
+
+  // ---- Reset with a target selected: everything clears, the target outline stays, Undo restores
+  await evaluate("window.TOF_APP.setRating('wonder', 7); window.TOF_APP.setRating('calm', 2); true");
+  await clickSel("#btn-reset");
+  await sleep(200);
+  const rs = await evaluate("(() => { const d = window.TOF_APP.getDraft(), s = window.TOF_APP.getStore(); return { ratings: Object.keys(d.ratings).length, checked: s.ui.checked.length, target: !!s.games['Moss Garden'].target, legend: document.querySelector('#legend').innerText, saved: s.playtests.length }; })()");
+  check("Reset clears ratings and overlays but keeps the target outline (and saved playtests)", rs.ratings === 0 && rs.checked === 0 && rs.target && /Target: Moss Garden/.test(rs.legend) && rs.saved === 2, JSON.stringify(rs));
+  await screenshot("05b-reset-keeps-target.png");
+  await clickSel("#toast .toast-action");
+  await sleep(200);
+  const un = await evaluate("({ wonder: window.TOF_APP.getDraft().ratings.wonder, checked: window.TOF_APP.getStore().ui.checked.length })");
+  check("Undo after Reset restores ratings and overlays", un.wonder === 7 && un.checked === 2, JSON.stringify(un));
 
   // ---- PNG export (download button)
   await clickSel("#btn-download-image");
@@ -342,7 +406,7 @@ try {
   await send("Page.navigate", { url: "about:blank" });
   await sleep(300);
   await navigate(pageUrl + hash);
-  const banner = await evaluate("({ shown: !document.querySelector('#share-banner').hidden, text: document.querySelector('#share-banner-text').textContent, legend: document.querySelector('#legend ul').innerText })");
+  const banner = await evaluate("({ shown: !document.querySelector('#share-banner').hidden, text: document.querySelector('#share-banner-text').textContent, legend: document.querySelector('#legend').innerText })");
   check("Opening a share link shows the shared playtest as an overlay", banner.shown && /0\.4\.2/.test(banner.text) && /Shared link/.test(banner.legend), banner.text);
   await screenshot("06b-share-link-opened.png");
   await clickSel("#btn-share-add");
@@ -362,6 +426,15 @@ try {
   check("Old 16-axis data loads; preset targets gain the new axes", mig.playtests.length === 1 && mig.games["Old Game"].target.anger === 1 && mig.games["Old Game"].target.payback === 1 && mig.games["Old Game"].target.calm === 10);
 
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 1100, deviceScaleFactor: 1, mobile: false });
+
+  // ---- Reset with No target: a completely blank slate
+  await evaluate(`(() => { const s = document.querySelector('#target-preset'); s.value = ''; s.dispatchEvent(new Event('change', { bubbles: true })); window.TOF_APP.setRating('fiero', 6); return true; })()`);
+  await clickSel("#btn-reset");
+  await sleep(200);
+  const blank = await evaluate("(() => { const d = window.TOF_APP.getDraft(), s = window.TOF_APP.getStore(); return { ratings: Object.keys(d.ratings).length, outcomes: Object.keys(d.outcomes).length, checked: (s.ui.checked || []).length, target: !!(s.games[d.game] && s.games[d.game].target), legend: document.querySelector('#legend').innerText }; })()");
+  check("Reset with No target leaves a blank slate", blank.ratings === 0 && blank.outcomes === 0 && blank.checked === 0 && !blank.target && !/Target:/.test(blank.legend), JSON.stringify(blank));
+  await screenshot("10a-reset-blank.png");
+
   // ---- Narrow (phone) layout
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
   await sleep(400);
