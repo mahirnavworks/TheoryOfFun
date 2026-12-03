@@ -4,7 +4,7 @@
 
 **Inspired by:** Paul Ekman Group, [*Sixteen Enjoyable Emotions*](https://www.paulekman.com/blog/sixteen-enjoyable-emotions/), the starting point this model adapts to games (§2.4).
 
-**Access:** <https://mahirnav.github.io/TheoryOfFun/> · single-file offline copy: [`TheoryOfFun.html`](TheoryOfFun.html) · made by [Monkey Studios](https://monkeystudios.io)
+**Access:** <https://mahirnavworks.github.io/TheoryOfFun/> · single-file offline copy: [`TheoryOfFun.html`](TheoryOfFun.html) · made by [Monkey Studios](https://monkeystudios.io)
 
 ![Figure 1. Radar with a rated playtest, a target profile (dashed) and the Wonder guide open.](docs/screenshots/info-panel.png)
 *Figure 1. Rated playtest (solid), target profile (dashed), and the guide panel for Wonder.*
@@ -17,9 +17,11 @@ No installation, account or developer tools are required. Tested in Microsoft Ed
 
 | Method | Steps |
 |---|---|
-| Hosted (recommended) | Open <https://mahirnav.github.io/TheoryOfFun/>. |
+| Hosted (recommended) | Open <https://mahirnavworks.github.io/TheoryOfFun/>. |
 | Single file, offline | Open [`TheoryOfFun.html`](TheoryOfFun.html) on GitHub → **Download raw file** (↓) → double-click the downloaded file. |
 | Full folder | **Code → Download ZIP** → right-click → **Extract All…** → double-click `index.html`. Opening it from inside the unextracted ZIP loads it without styles or scripts. |
+
+**Moved (December 2026).** The repository now lives at [mahirnavworks/TheoryOfFun](https://github.com/mahirnavworks/TheoryOfFun), and the hosted site moved with it. The old address, `mahirnav.github.io/TheoryOfFun/`, no longer loads. Share links made before the move point there and will not open. To open one, change `mahirnav.github.io` to `mahirnavworks.github.io` in the link. Playtests saved on the old hosted site stay in that site's browser storage and do not appear on the new one.
 
 **Data storage.** Playtests are stored in the local browser only and are never uploaded. The hosted site and a local file keep separate stores, so move data between them with JSON export/import. Clearing browser data deletes the store. Export periodically as a backup.
 

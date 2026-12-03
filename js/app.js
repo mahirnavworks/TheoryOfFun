@@ -1284,7 +1284,7 @@
   // A share link carries one playtest (and the game's target) in the URL fragment, which
   // browsers never send to the server. Opening it shows the playtest as an overlay with a
   // one-click "add to my playtests".
-  var HOSTED_URL = "https://mahirnav.github.io/TheoryOfFun/";
+  var HOSTED_URL = "https://mahirnavworks.github.io/TheoryOfFun/";
   var sharedView = null, sharedTarget = null;
   function b64urlEncode(str) {
     return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");

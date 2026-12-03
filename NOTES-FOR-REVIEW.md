@@ -130,9 +130,10 @@ Your teammate's point: testers aren't always reliable narrators of their own fee
 
 ## Needs your action
 
-1. ~~Turn on GitHub Pages~~: done by you, and the site is live at https://mahirnav.github.io/TheoryOfFun/.
-2. **Pick a license** if you want other devs to reuse or fork this.
-3. Try **Copy image** and **Copy link**, then paste into Discord once. I verified the clipboard contents, not Discord itself.
+1. ~~Turn on GitHub Pages~~: done by you, and the site is live at https://mahirnavworks.github.io/TheoryOfFun/.
+2. **Repository moved to mahirnavworks (round 12).** Every link now points to `mahirnavworks.github.io/TheoryOfFun/` and `github.com/mahirnavworks/TheoryOfFun`: README, footer, the share-link base URL in `js/app.js`, and the single-file build. I checked that the new Pages address serves the app and that the old one returns 404. Two side effects of the move: share links made before it point to the old address and no longer open, and playtests saved on the old hosted site are in that site's browser storage, so they don't appear on the new one. The README says so. Recovering that data would mean serving a page at `mahirnav.github.io/TheoryOfFun/` again, for example from a `mahirnav/mahirnav.github.io` repo, then exporting the data. I haven't done that.
+3. **Pick a license** if you want other devs to reuse or fork this.
+4. Try **Copy image** and **Copy link**, then paste into Discord once. I verified the clipboard contents, not Discord itself.
 
 ## What was verified, and how
 
