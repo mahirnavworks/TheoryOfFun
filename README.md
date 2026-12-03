@@ -46,7 +46,7 @@ Tested on Windows 11 with Microsoft Edge, both from a double-clicked file and he
    - drag a point on the chart, or click anywhere along an axis;
    - use the sliders, which are grouped by opposing pair;
    - drag a point all the way into the centre for 0;
-   - use the keyboard. <kbd>←</kbd>/<kbd>→</kbd> move the selected axis (shown as a clock hand) from anywhere on the page, except while you're typing in a text box. With the chart or an emotion slider focused, <kbd>↑</kbd>/<kbd>↓</kbd> nudge the value, <kbd>0</kbd>–<kbd>9</kbd> set it (type <kbd>1</kbd> then <kbd>0</kbd> for 10), <kbd>Del</kbd> clears it, and <kbd>Enter</kbd> opens its guide. If a guide is open, <kbd>←</kbd>/<kbd>→</kbd> flip through the emotions.
+   - use the keyboard, from anywhere on the page except while typing in a text box. <kbd>←</kbd>/<kbd>→</kbd> move the selected emotion (shown as a clock hand), <kbd>0</kbd>–<kbd>9</kbd> rate it (type <kbd>1</kbd> then <kbd>0</kbd> for 10), <kbd>Del</kbd> clears it, and <kbd>Enter</kbd> opens its guide. With the chart or a slider focused, <kbd>↑</kbd>/<kbd>↓</kbd> nudge the value. If a guide is open, <kbd>←</kbd>/<kbd>→</kbd> flip through the emotions. The same controls are listed under the chart.
 3. Optionally rate **Overall fun** and **Absorption**. These are kept off the chart on purpose (see §3).
 4. Press **Save playtest**. The form clears for the next tester but keeps the game and build.
 

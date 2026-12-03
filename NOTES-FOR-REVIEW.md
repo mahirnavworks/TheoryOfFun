@@ -19,6 +19,16 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
   - Target match is now scaled over 10 points instead of 9.
   - Imports accept 0, so old files still load unchanged.
 
+## Round 8 (2026-12-02): keys from anywhere, sliders rest at 0
+
+- **0–9, Del/Backspace and Enter now work from anywhere, like ←/→.** In round 5 they only worked with the chart or a slider focused.
+  - **Still skipped** while typing in a text box, the date field, a dropdown, Notes, or the outcome sliders.
+  - **Enter** keeps its normal meaning when a button or link has focus.
+  - **↑/↓** still need the chart or an emotion slider focused, so they don't hijack page scrolling.
+- **The keyboard controls are back in a visible line under the chart.** It replaces the hover-only "Keyboard shortcuts" tip.
+- **Unrated sliders rest at 0 on the far left** (previously the middle, 5), including after Reset. They stay dimmed with "–" until rated. Clicking the thumb of an unrated slider without moving it rates it 0.
+- **Tests:** 48 checks. They now include real digit and Del presses while a button has focus, digits typed into Notes not touching the chart, and sliders at 0 after Reset.
+
 ## Round 7 (2026-12-02): transparent logo
 
 - **The header now uses the transparent-background logo you sent** (`images/3.png` from the chat), cropped to the artwork, **with no tile, rounded corners or outline**. Height is 52 px, or 42 px on phones.
@@ -98,9 +108,9 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
 
 `tests/e2e.mjs` drives real Microsoft Edge on this PC through the DevTools protocol, with no npm packages. Final runs:
 
-- `index.html` opened from `file://`, the way the README says (double-click), headless: **44/44 checks passed** (round 6).
-- `TheoryOfFun.html` (the single-file download), headless: **44/44 passed**.
-- `index.html` in a **visible** Edge window (`--headed`): **44/44 passed**. Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
+- `index.html` opened from `file://`, the way the README says (double-click), headless: **48/48 checks passed** (round 8).
+- `TheoryOfFun.html` (the single-file download), headless: **48/48 passed**.
+- `index.html` in a **visible** Edge window (`--headed`): **48/48 passed**. Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
 
 The checks cover:
 - loading;
