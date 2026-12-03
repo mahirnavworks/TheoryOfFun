@@ -1,190 +1,197 @@
-# Theory of Fun: playtest emotion radar
+# Theory of Fun: a playtest instrument for game emotion profiles
 
-A small, free tool for indie game developers. During or straight after a playtest, rate how strongly the game made you (or your tester) feel **18 game emotions** from 0 to 10. The ratings are drawn on a circular radar chart. You can save every playtest, overlay playtests to see whether a new build changed how the game *feels*, and share the result as an image or as data.
+**Abstract.** Theory of Fun is a browser tool for rating, during or after a playtest, how strongly a game elicited 18 emotions on a 0–10 scale. Ratings are plotted on a circular radar chart and compared against a per-game target profile and against other playtests. The emotion set adapts Ekman's sixteen enjoyable emotions to games using peer-reviewed player-experience research. It treats unpleasant but sought-after emotions (tension, frustration, anger, sadness) as first-class axes, each positioned opposite its payoff. Each emotion carries a definition, design levers, observable playtest signs and sources. The tool is a design aid, not a validated psychometric instrument (§4).
 
-Every emotion comes with a definition, the design levers that tend to cause it, how to spot it in a playtester, and the published research behind it.
+**Inspired by:** Paul Ekman Group, [*Sixteen Enjoyable Emotions*](https://www.paulekman.com/blog/sixteen-enjoyable-emotions/), the starting point this model adapts to games (§2.4).
 
-![The radar with a playtest, a cozy target shape and the Wonder info panel open](docs/screenshots/info-panel.png)
+**Access:** <https://mahirnav.github.io/TheoryOfFun/> · single-file offline copy: [`TheoryOfFun.html`](TheoryOfFun.html) · made by [Monkey Studios](https://monkeystudios.io)
 
----
-
-## 1. Open it (no install)
-
-Pick **one** of these. None needs an installer, an account, or any developer tools.
-
-**A. Use the hosted link (easiest).**
-Open **https://mahirnav.github.io/TheoryOfFun/** in Edge or Chrome.
-
-**B. Download one file and double-click it (works offline).**
-1. Go to https://github.com/mahirnav/TheoryOfFun and click the file **`TheoryOfFun.html`**.
-2. Click the **Download raw file** button (the ↓ arrow, top right of the file view).
-3. Double-click the downloaded `TheoryOfFun.html`. It opens in your web browser.
-
-**C. Download the whole folder.**
-On the GitHub page click **Code → Download ZIP**, right-click the ZIP and choose **Extract All…**, then double-click **`index.html`** in the extracted folder. Don't double-click it from inside the ZIP without extracting, or the page will appear without its styles and scripts.
-
-**To close it**, just close the browser tab. Nothing keeps running in the background.
-
-**Where is my data?** Saved playtests are stored inside the browser you used, on your PC only. Nothing is uploaded. Open the tool the same way, in the same browser, next time and your playtests will still be there. The hosted link and a downloaded file keep separate lists, so move data between them with export and import. Clearing browser data deletes them, so use **Share data → Download .json** now and then as a backup.
-
-Tested on Windows 11 with Microsoft Edge, both from a double-clicked file and headless (see `tests/e2e.mjs`). Google Chrome uses the same engine. Firefox wasn't tested, though everything except copying an image to the clipboard is standard. If any browser blocks clipboard images, **Copy image** downloads the PNG instead and tells you so.
+![Figure 1. Radar with a rated playtest, a target profile (dashed) and the Wonder guide open.](docs/screenshots/info-panel.png)
+*Figure 1. Rated playtest (solid), target profile (dashed), and the guide panel for Wonder.*
 
 ---
 
-## 2. Using it in a playtest
+## 1. Quick start
 
-**Before the session (2 minutes, once per game)**
-1. In the **Rate** panel, type the **Game** name and the **Build**.
-2. Choose a **Target shape**: the profile you *want* this game to produce. Start from an illustrative preset (Cozy, Horror, Hard action, Party, Narrative, Sandbox), then click **Edit target** and drag the dashed shape until it describes your intent. A cozy game should not aim for maximum Tension. Targets are saved per game.
+No installation, account or developer tools are required. Tested in Microsoft Edge on Windows 11; Chrome uses the same engine. Firefox is untested.
 
-**During the session**
-- Watch for the signs listed in each emotion's panel (click any emotion name). For example, Tension shows as stillness, held breath and nervous laughter, and Fiero as arms in the air and turning to share the moment. Jot timestamps in **Notes**.
+| Method | Steps |
+|---|---|
+| Hosted (recommended) | Open <https://mahirnav.github.io/TheoryOfFun/>. |
+| Single file, offline | Open [`TheoryOfFun.html`](TheoryOfFun.html) on GitHub → **Download raw file** (↓) → double-click the downloaded file. |
+| Full folder | **Code → Download ZIP** → right-click → **Extract All…** → double-click `index.html`. Opening it from inside the unextracted ZIP loads it without styles or scripts. |
 
-**Straight after the session (about 1 minute)**
-1. Fill in **Tester** and **Date**.
-2. Rate each axis: *"How strongly did you feel ___?"* (0 = not at all, 10 = intensely). **0 and blank are different**: 0 means "this could have happened, and it didn't", while blank means "doesn't apply here", such as Rivalry in a solo game. Only rated axes count toward averages and the target match. You can:
-   - drag a point on the chart, or click anywhere along an axis;
-   - use the sliders, which are grouped by opposing pair;
-   - drag a point all the way into the centre for 0;
-   - use the keyboard, from anywhere on the page except while typing in a text box. <kbd>←</kbd>/<kbd>→</kbd> move the selected emotion (shown as a clock hand), <kbd>0</kbd>–<kbd>9</kbd> rate it (type <kbd>1</kbd> then <kbd>0</kbd> for 10), <kbd>Del</kbd> clears it, and <kbd>Enter</kbd> opens its guide. With the chart or a slider focused, <kbd>↑</kbd>/<kbd>↓</kbd> nudge the value. If a guide is open, <kbd>←</kbd>/<kbd>→</kbd> flip through the emotions. The same controls are listed under the chart.
-3. Optionally rate **Overall fun** and **Absorption**. These are kept off the chart on purpose (see §3).
-4. Press **Save playtest**. The form clears for the next tester but keeps the game and build.
-
-**Reset** (next to Edit target) clears the chart back to a blank slate: every rating, the outcomes, ticked overlays and any shared-link overlay. If the game has a target shape, the target stays. Saved playtests are never touched, and an **Undo** button appears for a few seconds.
-
-> Practical tip, not research-backed: have the tester rate first, then save your own observer rating as a separate playtest with the tester field set to "Observer: <name>". The gap between how a tester *reports* feeling and what you *saw* is often the most useful finding.
-
-**Comparing builds**
-Open **Saved & compare** and tick up to five playtests. They're overlaid on the chart in distinct colours and line styles, a side-by-side table shows every axis, and the Δ column shows newest minus oldest. **Overlay average of ticked** draws the average of several testers on one build. Each playtest also shows its **target match** percentage.
-
-![Two builds overlaid against the target](docs/screenshots/compare.png)
-
-**Sharing with other devs**
-- **Copy image** copies a clean summary card to the clipboard, so you can press <kbd>Ctrl</kbd>+<kbd>V</kbd> in Discord. **Download PNG** saves the same card as a file.
-- **Copy link** copies a link to the hosted app with the current playtest (and the game's target) packed into it, so you can paste it in Discord. Whoever opens it sees your playtest overlaid on their chart and can add it with one click. The data rides after the `#` in the link, which browsers never send to the server.
-- **Share data → Download .json** exports the ticked playtests (or all of them) plus the game's target. Another dev loads it under **Share data → Import**, either by dropping the file or by pasting the text from **Copy data as text**. Imported playtests are added next to theirs, and duplicates are skipped.
-
-![The exported image](docs/screenshots/exported-image.png)
+**Data storage.** Playtests are stored in the local browser only and are never uploaded. The hosted site and a local file keep separate stores, so move data between them with JSON export/import. Clearing browser data deletes the store. Export periodically as a backup.
 
 ---
 
-## 3. The emotion model
+## 2. Model
 
-### What the chart shows
-18 axes arranged as **9 opposing pairs**. Each pair sits on one diameter, so its two ends are directly across from each other (exactly 180°). Rings mark 2, 4, 6, 8 and 10. Between axes, the outline is drawn in polar coordinates, so the radius changes smoothly with the angle. That makes **10 on every axis a perfect circle**, not an 18-sided polygon (verified by a pixel test in `tests/e2e.mjs`).
+### 2.1 Axes and geometry
 
-| Pair | One end | Other end | Kind of pair |
+The chart has 18 axes in 9 opposing pairs. The two ends of a pair lie on one diameter, exactly 180° apart. Each axis answers one question: *how strongly did you feel X?*
+
+- **0** means not at all.
+- **10** means intensely.
+- **Blank** means not applicable (e.g. Rivalry in a solo game). Blank axes are excluded from averages and target matching.
+
+Between axes the outline is interpolated in polar coordinates, so 10 on every axis draws a true circle, not an 18-gon (Figure 2; verified by a pixel test in `tests/e2e.mjs`).
+
+| Pair | Axis A | Axis B | Relation |
 |---|---|---|---|
-| Energy | Excitement | Calm | spectrum (high vs low arousal) |
-| Threat arc | **Tension** ◆ | Relief | *arc*: setup → payoff |
-| Challenge arc | **Frustration** ◆ | Fiero | *arc*: setup → payoff |
-| Grudge arc | **Anger** ◆ | Payback | *arc*: setup → payoff |
+| Energy | Excitement | Calm | spectrum (high vs low arousal; Russell, 1980) |
+| Threat arc | **Tension** ◆ | Relief | setup → payoff |
+| Challenge arc | **Frustration** ◆ | Fiero | setup → payoff |
+| Grudge arc | **Anger** ◆ | Payback | setup → payoff |
 | Social stance | Rivalry | Connection | spectrum (against vs with others) |
 | Tone | **Sadness** ◆ | Amusement | spectrum (tragic vs comic) |
 | Depth vs surface | Meaning | Sensation | design trade-off |
 | Who's in charge | Wonder | Agency | design trade-off |
 | Unknown vs known | Curiosity | Mastery | design trade-off |
 
-◆ = **shadow emotion**: unpleasant in the moment, but something a game may deliberately want. Shadow emotions are marked by a warm band on the outer ring.
+◆ *Shadow emotion*: unpleasant in the moment but potentially a design goal. Marked by a warm band on the outer ring.
 
-![All tens draw a perfect circle](docs/screenshots/all-tens-circle.png)
+![Figure 2. Ratings of 10 on every axis draw a perfect circle.](docs/screenshots/all-tens-circle.png)
+*Figure 2. All axes at 10.*
 
-### Negative emotions that make fun possible (the key design decision)
+### 2.2 Negative emotions as design material
 
-The research is clear that unpleasant emotions are part of what players enjoy:
+Evidence that unpleasant emotions contribute to player enjoyment:
 
-- Most players describing emotionally moving game moments said they enjoyed and appreciated the sadness they felt (Bopp, Mekler & Opwis, 2016).
-- Emotionally challenging experiences were appreciated *more* than conventional challenge (Bopp, Opwis & Mekler, 2018; see also Cole, Cairns & Gillies, 2015).
-- In very hard games, achievement and learning moments were *enabled by* difficulty and avatar death (Petralito et al., 2017). Juul (2013) argues that failure is central to why games matter.
-- Raising suspense in a shooter raised enjoyment (Klimmt et al., 2009).
-- At a haunted attraction, enjoyment had an **inverted-U** relationship with fear: moderate fear was most enjoyed, not maximum fear (Andersen et al., 2020).
-- People sometimes *choose* to get angry before a confrontation, and the anger helps them perform (Tamir, Mitchell & Gross, 2008). Anger is an approach emotion that pushes toward its target (Carver & Harmon-Jones, 2009), and punishing someone who broke trust engages reward-related brain areas (de Quervain et al., 2004).
+- **Sadness.** Players reported enjoying and appreciating sadness in emotionally moving game moments (Bopp, Mekler & Opwis, 2016). Emotional challenge was appreciated more than conventional challenge (Bopp, Opwis & Mekler, 2018; Cole, Cairns & Gillies, 2015).
+- **Frustration.** In very hard games, difficulty and avatar death enabled achievement and learning experiences (Petralito et al., 2017). Failure is central to the appeal of games (Juul, 2013).
+- **Tension.** Higher suspense raised enjoyment of a shooter (Klimmt et al., 2009). Enjoyment of recreational fear follows an inverted U: moderate fear was most enjoyed (Andersen et al., 2020).
+- **Anger.** People sometimes choose to become angry before a confrontation, and the anger improves performance (Tamir, Mitchell & Gross, 2008). Anger is approach-motivated (Carver & Harmon-Jones, 2009). Punishing norm violators engages reward-related brain areas (de Quervain et al., 2004).
 
-Several ways to show this were considered: opposing pairs, a separate ring for negative emotions, and reframing the axes as experience qualities. The model combines three of them:
+Design decisions that follow from this evidence:
 
-1. **Negative emotions are first-class axes, not a separate ring.** Tension, Frustration, Anger and Sadness are rated on the same 0–10 intensity scale as everything else. A separate ring would put them on a different scale, imply they are defects to minimise, and hide the fact that they *pay off* in positive emotions. They're visually marked as shadow emotions, so nobody mistakes a high rating for a bug.
-2. **Setup and payoff sit directly across from each other (opposing pairs).** Tension sits opposite Relief, Frustration opposite Fiero (Lazzaro, 2004, reports fiero arising after frustration), and Anger opposite Payback. A horror game, a soulslike or a revenge story *should* stretch its shape along those diameters, and a lopsided arc is diagnostic. Lots of tension with no relief suggests stress without release. Lots of fiero with no frustration suggests the wins are unearned. Lots of anger with no payback suggests a grudge with nowhere to go, which is when players rage-quit.
-3. **The axes are experience qualities, rated by intensity, and judged against a per-game target.** The question is always "how strongly did you feel X?", never "how good was X?". Because the Andersen et al. (2020) inverted-U shows more isn't always better, the tool doesn't treat a full circle as the goal. You set a **target shape** per game and get a **target match** score: 100 minus the mean absolute difference over axes rated in both, scaled so a 10-point miss on every axis would be 0%. The six presets are **my own illustrative starting points, not research findings**.
+1. **Same scale, not a separate ring.** Shadow emotions are rated on the same 0–10 intensity scale as other axes. A separate ring would imply a different scale, frame them as defects, and hide their relationship to their payoffs.
+2. **Setup opposite payoff.** Tension faces Relief, Frustration faces Fiero (Lazzaro, 2004, reports fiero following frustration), and Anger faces Payback. Genres built on these arcs (horror, soulslikes, revenge narratives) should stretch along these diameters. An unbalanced arc is diagnostic:
+   - tension without relief indicates stress without release;
+   - fiero without frustration indicates unearned wins;
+   - anger without payback indicates an unresolved grievance, the condition that precedes rage-quitting.
+3. **Intensity judged against a target, not maximised.** Given the inverted U above, a full circle is not the goal. Each game has a target profile, and each playtest gets a **target match** score:
+   - the score is 100 − (mean absolute difference over axes rated in both) × 10;
+   - a 10-point miss on every axis therefore scores 0%;
+   - the six preset targets are illustrative starting points written for this tool, not research findings.
 
-Finally, **Overall fun** and **Absorption** (flow/immersion) are rated *beside* the chart, not on it. A systematic review describes enjoyment as the overall positive appraisal (valence) of the whole experience and finds it can occur without flow (Mekler et al., 2014). Absorption is a state of attention studied as flow and immersion (Csikszentmihalyi, 1990; Jennett et al., 2008; Sweetser & Wyeth, 2005), not an emotion. Keeping both off the radar lets you learn *which shapes your testers actually enjoy* instead of assuming bigger is better.
+**Outcome measures.** *Overall fun* and *Absorption* are rated beside the chart, not on it. Enjoyment is the overall positive appraisal of the experience and can occur without flow (Mekler et al., 2014). Absorption is an attentional state studied as flow and immersion (Csikszentmihalyi, 1990; Jennett et al., 2008; Sweetser & Wyeth, 2005), not an emotion. Keeping both separate lets teams test which profiles testers actually enjoy.
 
-### How it differs from Ekman's sixteen enjoyable emotions, and why
+### 2.3 Competition, schadenfreude, revenge and anger
 
-Ekman's list (Paul Ekman Group, n.d.; Ekman, 2003) describes enjoyable emotions in everyday life. Games need different things.
+Version 1 merged schadenfreude into Rivalry. Version 2 separates them because the literature distinguishes them:
 
-| Ekman's emotion | Here | Why |
+- **Rivalry** is the drive to outperform others: it concerns the contest itself. Perceived competitiveness predicts flow and satisfaction (Sepehr & Head, 2018), and competition is a classic explanation of game enjoyment (Vorderer, Hartmann & Klimmt, 2003).
+- **Schadenfreude** is pleasure at another's misfortune. It has three subforms (Wang, Lilienfeld & Rochat, 2019; Smith et al., 2009):
+  - justice-based: the misfortune is deserved;
+  - rivalry-based: a rival's loss is one's own gain;
+  - aggression-based: pleasure in suffering for its own sake.
+
+  Only the rivalry-based form concerns competition. Deservingness increases schadenfreude (van Dijk et al., 2005), and rival-team failures activate reward areas (Cikara, Botvinick & Fiske, 2011).
+- **Revenge** is the active counterpart: the comeuppance is delivered rather than witnessed. It can repair mood (Chester & DeWall, 2017), but it satisfies mainly when the offender understands it as retribution (Gollwitzer, Meder & Schmitt, 2011). Its hedonic payoff is often mispredicted and can prolong rumination (Carlsmith, Wilson & Gilbert, 2008).
+- **Anger ("rage")** is approach-motivated and can be instrumentally desired (Carver & Harmon-Jones, 2009; Tamir et al., 2008; Ford & Tamir, 2012). In gamer usage, "rage" also denotes frustration-driven loss of control ending in rage-quitting (Moreau et al., 2024). Competence-thwarting play raises aggressive feelings (Przybylski et al., 2014). Venting does not reduce anger (Bushman, 2002).
+
+**Resulting model: a third arc, Anger ◆ ↔ Payback** (revenge, comeuppance, schadenfreude, gloating).
+
+- **Placement.** Anger sits beside Frustration and Rivalry, from which it often arises; competitiveness, more than violence, raised post-play aggression (Adachi & Willoughby, 2011). Payback sits beside Fiero.
+- **Design levers derived from the evidence:**
+  - make the grievance personal;
+  - make the offender aware of the retribution;
+  - frame it as just (a just purpose reduced players' guilt; Hartmann & Vorderer, 2010);
+  - give it a decisive end;
+  - in multiplayer, limit rewards for aggression-based schadenfreude (griefers enjoy griefing at others' expense; Paul, Bowman & Banks, 2015).
+- **Compatibility.** Version 1 data loads unchanged, with Anger and Payback blank, and preset targets gain the new axes automatically. Version 1 Rivalry ratings may include some schadenfreude.
+
+### 2.4 Departures from Ekman's sixteen enjoyable emotions
+
+Ekman's list (Paul Ekman Group, n.d.; Ekman, 2003) describes enjoyable emotions in everyday life. The game-specific changes:
+
+| Ekman | This model | Rationale |
 |---|---|---|
-| Visual, auditory, tactile pleasure | Merged into **Sensation** (look, sound and game feel) | MDA lists "Sensation" as one aesthetic (Hunicke et al., 2004). Game feel and juicy feedback are studied as one design area (Swink, 2008; Hicks et al., 2019; Kao et al., 2024), and PXI measures audiovisual appeal as one scale (Vanden Abeele et al., 2020). Three separate axes would be hard to rate apart in a playtest. |
-| Gustatory, olfactory pleasure | **Cut** | Standard games have no channel for taste or smell. |
-| Amusement, excitement, relief, wonder, fiero | **Kept** | All appear in game-specific research as well (Lazzaro, 2004, later published as a book chapter, Lazzaro, 2009; Dormann & Biddle, 2009; Keltner & Haidt, 2003; Possler et al., 2018). |
-| Contentment | **Calm** (contentment, relaxation, coziness) | Recovery from stress is a major reason people play (Reinecke, 2009), and cozy games are an emerging design aesthetic (Waszkiewicz & Bakun, 2020). |
-| Naches, gratitude | Folded into **Connection** | Both are social bonding emotions. Relatedness is a core need in games (Ryan, Rigby & Przybylski, 2006), and cooperation and interdependence increase closeness (Depping & Mandryk, 2017). |
-| Schadenfreude | Its own axis, **Payback**, widened to include revenge | It is not the same feeling as competing (see the next section). The first version of this tool folded it into Rivalry, and that was a mistake. |
-| Elevation | Folded into **Meaning** | Elevation (Haidt, 2003; Algoe & Haidt, 2009) is one route to the broader "appreciation" or eudaimonic response games can produce (Oliver & Bartsch, 2010; Oliver et al., 2016; Daneels et al., 2021). |
-| Ecstasy/bliss | **Dropped** | It's a rare, self-transcendent peak. I found no game-specific research separating it from peak Fiero, Wonder or deep absorption, which are covered by those axes and the Absorption outcome. |
-| *(not in Ekman)* | **Added: Tension, Frustration, Anger, Sadness** | The shadow emotions that make fun possible (above). |
-| *(not in Ekman)* | **Added: Curiosity, Mastery, Agency** | Central in validated player-experience instruments: PXI measures Curiosity, Mastery and Autonomy (Vanden Abeele et al., 2020), and self-determination theory centres competence and autonomy (Ryan et al., 2006; Przybylski, Rigby & Ryan, 2010; reviewed by Tyack & Mekler, 2020). MDA calls them Discovery and Expression (Hunicke et al., 2004), and Lazzaro's Easy Fun centres curiosity. |
-| *(not in Ekman)* | **Added: Rivalry, Meaning** | How competitive a game feels strongly predicts flow and satisfaction (Sepehr & Head, 2018). Competition is also a classic explanation of game enjoyment (Vorderer, Hartmann & Klimmt, 2003). Meaningful, reflective experiences are a distinct, well-studied outcome of play (Oliver et al., 2016; Daneels et al., 2021; Cole & Gillies, 2021). |
-
-### Competition, schadenfreude, revenge and rage are different things
-
-Version 1 of this tool folded schadenfreude into Rivalry. A reviewer pushed back: competing is not the same as enjoying your opponent's suffering, and neither is the satisfaction of revenge after being wronged. The research agrees, so version 2 separates them:
-
-- **Rivalry** is the drive to measure yourself against someone and come out ahead. It's about the *contest*.
-- **Schadenfreude** is pleasure at someone else's misfortune, and it has distinct forms. A review identifies justice-based schadenfreude (the misfortune is deserved), rivalry-based schadenfreude (a rival's failure is your gain) and aggression-based schadenfreude (pleasure in suffering for its own sake) (Wang, Lilienfeld & Rochat, 2019; see also Smith et al., 2009). Deservingness strongly increases it (van Dijk et al., 2005), and a rival team's failure activates reward areas in sports fans (Cikara, Botvinick & Fiske, 2011). Only one of the three forms is about competition.
-- **Revenge** is schadenfreude's active twin: you deliver the comeuppance instead of watching it happen. Punishing people who broke trust engages reward areas (de Quervain et al., 2004), and revenge can repair a bad mood (Chester & DeWall, 2017). The catch is that it satisfies mainly when the offender *understands* it as payback (Gollwitzer, Meder & Schmitt, 2011). People also mispredict how good it will feel, and punishing can keep them ruminating (Carlsmith, Wilson & Gilbert, 2008).
-- **"Rage"** is anger. Anger is approach-motivated (Carver & Harmon-Jones, 2009) and can be *wanted* when a confrontation is coming (Tamir et al., 2008; Ford & Tamir, 2012). But gamers also use "rage" for frustration-driven loss of control that ends in rage-quitting (Moreau et al., 2024), and play that thwarts competence raises aggressive feelings (Przybylski et al., 2014). Venting doesn't drain anger, and if anything it feeds it (Bushman, 2002).
-
-So the model now has a third arc: **Anger ◆ ↔ Payback** (revenge, comeuppance, schadenfreude, gloating). The satisfaction of rage being answered is the payoff end of that diameter. Anger sits next to Frustration and Rivalry, because it often grows out of either one (Adachi & Willoughby, 2011, found competitiveness more than violence raised aggression after play). Payback sits next to Fiero, its sibling payoff. The design implications in the app follow from the research:
-- make the grievance personal;
-- let the offender know it's payback;
-- frame it as just (Hartmann & Vorderer, 2010, found fighting for a just purpose reduced players' guilt);
-- give it a decisive end;
-- in multiplayer, be careful with tools that reward aggression-type schadenfreude. Griefers do enjoy griefing (Paul, Bowman & Banks, 2015), at other players' expense.
-
-![The Payback panel: definition, levers, playtest signs and the arc it closes](docs/screenshots/payback-panel.png)
-
-Saved data from version 1 still loads. Anger and Payback are simply blank on old playtests, and preset targets fill in the new axes automatically. Rivalry ratings made under version 1 may include some schadenfreude, so keep that in mind when comparing across the change.
-
-### Is this a validated questionnaire? No, and that's deliberate.
-
-Validated instruments such as the **PXI** (Vanden Abeele et al., 2020), the **PENS** (Ryan et al., 2006) and the **GEQ** (IJsselsteijn, de Kort & Poels, 2013) use many items per construct and take minutes to complete. That's right for research and too slow to repeat after every playtest. This tool uses **one quick rating per emotion**, which is **not psychometrically validated**. Treat the chart as a structured design conversation and a way to track change across builds, not as a measurement instrument. If you need publishable numbers, run the PXI alongside it. The GEQ in particular should be used with care: a systematic review and validation study found no support for its originally proposed 7-factor structure (Law, Brühlmann & Mekler, 2018).
-
-### Where the evidence is thin
-The app says so where it applies:
-- **Relief**: I found no peer-reviewed study that measures relief in games directly. Its levers are practitioner knowledge, supported indirectly by the arousal-dynamics findings of Andersen et al. (2020).
-- **Revenge and schadenfreude as design goals**: the psychology is well studied, but I found almost no game-design research on them. The Payback levers are extrapolated from that psychology.
-- **Coziness**: academic work on it is young.
-- **Humour**: there's less recent peer-reviewed design work than for most other axes.
-- **The three design trade-off pairs** (Meaning–Sensation, Wonder–Agency, Curiosity–Mastery) are **my own design synthesis**. The research supports each emotion individually, but not their pairing.
+| Visual, auditory, tactile pleasure | Merged into **Sensation** (look, sound, game feel) | A single MDA aesthetic (Hunicke et al., 2004); game feel and juiciness are one design area (Swink, 2008; Hicks et al., 2019; Kao et al., 2024); one PXI scale, audiovisual appeal (Vanden Abeele et al., 2020). Hard to rate apart in a playtest. |
+| Gustatory, olfactory pleasure | Cut | No channel in standard games. |
+| Amusement, excitement, relief, wonder, fiero | Kept | Present in game-specific research (Lazzaro, 2004, 2009; Dormann & Biddle, 2009; Keltner & Haidt, 2003; Possler et al., 2018). |
+| Contentment | **Calm** (contentment, relaxation, coziness) | Stress recovery is a major motive for play (Reinecke, 2009); coziness is an emerging aesthetic (Waszkiewicz & Bakun, 2020). |
+| Naches, gratitude | Folded into **Connection** | Social bonding; relatedness is a core need (Ryan, Rigby & Przybylski, 2006); cooperation and interdependence increase closeness (Depping & Mandryk, 2017). |
+| Schadenfreude | Own axis, **Payback**, including revenge | Distinct from competition (§2.3). |
+| Elevation | Folded into **Meaning** | One route to appreciation or eudaimonic response (Haidt, 2003; Algoe & Haidt, 2009; Oliver & Bartsch, 2010; Oliver et al., 2016; Daneels et al., 2021). |
+| Ecstasy/bliss | Dropped | Rare; no game research separates it from peak Fiero, Wonder or Absorption. |
+| — | Added **Tension, Frustration, Anger, Sadness** | Shadow emotions (§2.2). |
+| — | Added **Curiosity, Mastery, Agency** | PXI scales (Vanden Abeele et al., 2020); competence and autonomy in self-determination theory (Ryan et al., 2006; Przybylski, Rigby & Ryan, 2010; Tyack & Mekler, 2020); MDA Discovery and Expression (Hunicke et al., 2004); Lazzaro's Easy Fun. |
+| — | Added **Rivalry, Meaning** | Competition and enjoyment (Sepehr & Head, 2018; Vorderer et al., 2003); meaningful play as a distinct outcome (Oliver et al., 2016; Daneels et al., 2021; Cole & Gillies, 2021). |
 
 ---
 
-## 4. Credits
+## 3. Procedure
 
-Made by [Monkey Studios](https://monkeystudios.io). The Monkey Studios logo (top left, also the browser-tab icon) and the wordmark in the footer both link there. Logo artwork © Monkey Studios. It isn't covered by any code license added to this repo later.
+**Before testing.** Enter Game and Build. Choose a target profile: start from a preset (Cozy, Horror, Hard action, Party, Revenge story, Narrative, Sandbox), then adjust it with **Edit target**. Targets are stored per game.
 
-## 5. For developers
+**During testing.** Watch for the signs listed in each emotion's guide (click an emotion name). For example, Tension shows as stillness and nervous laughter, and Fiero as raised arms and turning to share. Record timestamps in Notes.
 
-No build step. `index.html` loads plain scripts (not ES modules, so it also works from `file://`):
+**After testing.** Enter Tester and Date, then rate each axis. Input methods:
 
-| File | What it is |
+| Input | Effect |
 |---|---|
-| `js/model.js` | the 18 axes, their pairs, definitions, levers, signs, evidence notes, outcome ratings and target presets |
-| `js/references.js` | every cited source (each one checked to exist) |
-| `js/chart.js` | the Canvas 2D radar renderer, shared by the screen and the PNG export |
-| `js/app.js` | UI, local storage, compare, export and import |
-| `TheoryOfFun.html` | **generated** single-file bundle. After editing anything, run `node tools/build-single-file.mjs`: it rebuilds this file and re-stamps the `?v=` cache-busting hashes on the CSS/JS links in `index.html` |
-| `tests/e2e.mjs` | end-to-end test that drives real Edge through the DevTools protocol, with no npm packages: `node tests/e2e.mjs <outDir> [--headed] [--page=TheoryOfFun.html]` |
-| `.github/workflows/check.yml` | CI: checks that the scripts parse, every cited source exists, and the bundle and cache-busting stamps are current. The site is served by GitHub Pages straight from `main`. |
+| Drag a point, or click along an axis | Set that axis's value; the centre is 0 |
+| Sliders (grouped by pair) | Set the value |
+| <kbd>←</kbd>/<kbd>→</kbd> | Select an emotion (shown as a clock hand); works page-wide except in text fields |
+| <kbd>0</kbd>–<kbd>9</kbd> | Rate the selected emotion; <kbd>1</kbd> then <kbd>0</kbd> = 10 |
+| <kbd>Del</kbd> | Clear the selected emotion |
+| <kbd>Enter</kbd> | Open the selected emotion's guide |
+| <kbd>↑</kbd>/<kbd>↓</kbd> | Nudge the value (chart or slider focused) |
 
-The data format (`.json`) is `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption } }] }`.
+Optionally rate Overall fun and Absorption, then **Save playtest**. **Reset** returns the chart to blank and keeps the target profile; it never alters saved playtests, and it can be undone. *Recommended practice (not research-derived):* save an observer rating as a separate playtest, so reported and observed experience can be compared.
+
+**Comparison.** Under **Saved & compare**, overlay up to five playtests. A table shows every axis and the change from the oldest to the newest; **Overlay average** combines testers on one build. Each playtest shows its target match.
+
+![Figure 3. Two builds overlaid against the target profile.](docs/screenshots/compare.png)
+*Figure 3. Two builds compared against a target.*
+
+**Sharing.**
+- **Copy image** copies a summary card to the clipboard (paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, e.g. into Discord); if the clipboard is blocked, the image downloads instead.
+- **Download PNG** saves the same card.
+- **Copy link** encodes the current playtest and target in the URL fragment, which is not sent to the server; the recipient can add it with one click.
+- **Share data** exports and imports JSON files, and de-duplicates on import.
+
+![Figure 4. Exported summary card.](docs/screenshots/exported-image.png)
+*Figure 4. Exported summary card.*
 
 ---
 
-## 6. References
+## 4. Limitations
 
-All definitions and guides in the app are written in my own words. Each source below was checked to exist: DOIs were resolved through OpenAlex/Crossref, books through their ISBN records, and web sources by loading the URL. Claims were checked against abstracts. The Paul Ekman Group diagram is not included.
+- **Not a validated instrument.** Validated scales such as the PXI (Vanden Abeele et al., 2020), PENS (Ryan et al., 2006) and GEQ (IJsselsteijn, de Kort & Poels, 2013) use multiple items per construct. This tool uses single-item ratings for speed and has no psychometric validation. Use the PXI alongside it when publishable measurement is required. The GEQ's proposed 7-factor structure was not supported in a validation study (Law, Brühlmann & Mekler, 2018).
+- **Relief.** No peer-reviewed study measuring relief in games was found. The guidance is practitioner knowledge, supported indirectly by Andersen et al. (2020).
+- **Revenge and schadenfreude as design goals.** The psychology is well studied, but the game-design guidance is extrapolated from it.
+- **Coziness** research is recent, and **humour** design has comparatively little peer-reviewed work.
+- **The three design trade-off pairings** (Meaning–Sensation, Wonder–Agency, Curiosity–Mastery) are the author's synthesis. The individual emotions are supported; their pairing is not.
+
+---
+
+## 5. Implementation
+
+Static HTML, CSS and JavaScript with no build step. Plain scripts (not ES modules) keep `file://` working.
+
+| Path | Contents |
+|---|---|
+| `js/model.js` | Axes, pairs, definitions, levers, signs, evidence notes, outcomes, presets |
+| `js/references.js` | Cited sources (each verified to exist) |
+| `js/chart.js` | Canvas 2D renderer shared by screen and PNG export |
+| `js/app.js` | UI, storage, comparison, export/import |
+| `TheoryOfFun.html` | Generated single-file bundle |
+| `tools/build-single-file.mjs` | Rebuilds the bundle and the `?v=` cache-busting hashes; run after any edit |
+| `tests/e2e.mjs` | End-to-end test driving Edge via DevTools, with no dependencies: `node tests/e2e.mjs <outDir> [--headed] [--page=TheoryOfFun.html]` |
+| `.github/workflows/check.yml` | CI: syntax, reference integrity, bundle and stamp freshness. Pages serves `main` directly. |
+
+Data format: `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption } }] }`.
+
+**Credits.** [Monkey Studios](https://monkeystudios.io). Logo artwork © Monkey Studios; it is not covered by any code license added to this repository.
+
+---
+
+## References
+
+Definitions and guides are paraphrased. Each source was verified: DOIs via OpenAlex/Crossref, books via ISBN records, web sources by retrieval. Claims were checked against abstracts.
 
 - Adachi, P. J. C., & Willoughby, T. (2011). The effect of video game competition and violence on aggressive behavior: Which characteristic has the greatest influence? Psychology of Violence, 1(4), 259-274. [doi:10.1037/a0024908](https://doi.org/10.1037/a0024908) (used for: Rivalry)
 - Algoe, S. B., & Haidt, J. (2009). Witnessing excellence in action: The "other-praising" emotions of elevation, gratitude, and admiration. The Journal of Positive Psychology, 4(2), 105-127. [doi:10.1080/17439760802650519](https://doi.org/10.1080/17439760802650519) (used for: Meaning)
