@@ -249,7 +249,7 @@ try {
     return { n: links.length, hrefs: links.map(x => x.href), imgs: imgs.length, loaded: imgs.every(i => i.complete && i.naturalWidth > 0), icon: !!icon && (icon.getAttribute('href').includes('favicon') || icon.getAttribute('href').startsWith('data:image/png')) };
   })()`);
   check("Monkey Studios logo (header) and wordmark (footer) link to monkeystudios.io and load; favicon set",
-    logo.n === 2 && logo.hrefs.every((h) => h === "https://monkeystudios.io/") && logo.imgs === 2 && logo.loaded && logo.icon, JSON.stringify(logo));
+    logo.n === 2 && logo.hrefs.every((h) => h === "https://monkeystudios.io/") && logo.imgs === 3 && logo.loaded && logo.icon, JSON.stringify(logo));
 
   // ---- Session details, target, remaining ratings
   await typeInto("#f-game", "Moss Garden");
