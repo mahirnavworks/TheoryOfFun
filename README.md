@@ -1,6 +1,6 @@
 # Theory of Fun: playtest emotion radar
 
-A small, free tool for indie game developers. During or straight after a playtest, rate how strongly the game made you (or your tester) feel **18 game emotions** from 1 to 10. The ratings are drawn on a circular radar chart. You can save every playtest, overlay playtests to see whether a new build changed how the game *feels*, and share the result as an image or as data.
+A small, free tool for indie game developers. During or straight after a playtest, rate how strongly the game made you (or your tester) feel **18 game emotions** from 0 to 10. The ratings are drawn on a circular radar chart. You can save every playtest, overlay playtests to see whether a new build changed how the game *feels*, and share the result as an image or as data.
 
 Every emotion comes with a definition, the design levers that tend to cause it, how to spot it in a playtester, and the published research behind it.
 
@@ -42,12 +42,15 @@ Tested on Windows 11 with Microsoft Edge, both from a double-clicked file and he
 
 **Straight after the session (about 1 minute)**
 1. Fill in **Tester** and **Date**.
-2. Rate each axis: *"How strongly did you feel ___?"* (1 = barely, 10 = intensely). Leave an axis **blank** if it doesn't apply, such as Rivalry in a solo game. You can:
+2. Rate each axis: *"How strongly did you feel ___?"* (0 = not at all, 10 = intensely). **0 and blank are different**: 0 means "this could have happened, and it didn't", while blank means "doesn't apply here", such as Rivalry in a solo game. Only rated axes count toward averages and the target match. You can:
    - drag a point on the chart, or click anywhere along an axis;
    - use the sliders, which are grouped by opposing pair;
-   - click the chart, then use <kbd>←</kbd>/<kbd>→</kbd> to pick an axis, <kbd>1</kbd>–<kbd>9</kbd> or <kbd>0</kbd> (= 10) to rate it, and <kbd>Del</kbd> to clear it.
+   - drag a point all the way into the centre for 0;
+   - use the keyboard. <kbd>←</kbd>/<kbd>→</kbd> move the selected axis (shown as a clock hand) from anywhere on the page, except while you're typing in a text box. With the chart or an emotion slider focused, <kbd>↑</kbd>/<kbd>↓</kbd> nudge the value, <kbd>0</kbd>–<kbd>9</kbd> set it (type <kbd>1</kbd> then <kbd>0</kbd> for 10), <kbd>Del</kbd> clears it, and <kbd>Enter</kbd> opens its guide. If a guide is open, <kbd>←</kbd>/<kbd>→</kbd> flip through the emotions.
 3. Optionally rate **Overall fun** and **Absorption**. These are kept off the chart on purpose (see §3).
 4. Press **Save playtest**. The form clears for the next tester but keeps the game and build.
+
+**Reset** (next to Edit target) clears the chart back to a blank slate: every rating, the outcomes, ticked overlays and any shared-link overlay. If the game has a target shape, the target stays. Saved playtests are never touched, and an **Undo** button appears for a few seconds.
 
 > Practical tip, not research-backed: have the tester rate first, then save your own observer rating as a separate playtest with the tester field set to "Observer: <name>". The gap between how a tester *reports* feeling and what you *saw* is often the most useful finding.
 
@@ -99,9 +102,9 @@ The research is clear that unpleasant emotions are part of what players enjoy:
 
 Several ways to show this were considered: opposing pairs, a separate ring for negative emotions, and reframing the axes as experience qualities. The model combines three of them:
 
-1. **Negative emotions are first-class axes, not a separate ring.** Tension, Frustration, Anger and Sadness are rated on the same 1–10 intensity scale as everything else. A separate ring would put them on a different scale, imply they are defects to minimise, and hide the fact that they *pay off* in positive emotions. They're visually marked as shadow emotions, so nobody mistakes a high rating for a bug.
+1. **Negative emotions are first-class axes, not a separate ring.** Tension, Frustration, Anger and Sadness are rated on the same 0–10 intensity scale as everything else. A separate ring would put them on a different scale, imply they are defects to minimise, and hide the fact that they *pay off* in positive emotions. They're visually marked as shadow emotions, so nobody mistakes a high rating for a bug.
 2. **Setup and payoff sit directly across from each other (opposing pairs).** Tension sits opposite Relief, Frustration opposite Fiero (Lazzaro, 2004, reports fiero arising after frustration), and Anger opposite Payback. A horror game, a soulslike or a revenge story *should* stretch its shape along those diameters, and a lopsided arc is diagnostic. Lots of tension with no relief suggests stress without release. Lots of fiero with no frustration suggests the wins are unearned. Lots of anger with no payback suggests a grudge with nowhere to go, which is when players rage-quit.
-3. **The axes are experience qualities, rated by intensity, and judged against a per-game target.** The question is always "how strongly did you feel X?", never "how good was X?". Because the Andersen et al. (2020) inverted-U shows more isn't always better, the tool doesn't treat a full circle as the goal. You set a **target shape** per game and get a **target match** score: 100 minus the mean absolute difference over axes rated in both, scaled so a 9-point miss on every axis would be 0%. The six presets are **my own illustrative starting points, not research findings**.
+3. **The axes are experience qualities, rated by intensity, and judged against a per-game target.** The question is always "how strongly did you feel X?", never "how good was X?". Because the Andersen et al. (2020) inverted-U shows more isn't always better, the tool doesn't treat a full circle as the goal. You set a **target shape** per game and get a **target match** score: 100 minus the mean absolute difference over axes rated in both, scaled so a 10-point miss on every axis would be 0%. The six presets are **my own illustrative starting points, not research findings**.
 
 Finally, **Overall fun** and **Absorption** (flow/immersion) are rated *beside* the chart, not on it. A systematic review describes enjoyment as the overall positive appraisal (valence) of the whole experience and finds it can occur without flow (Mekler et al., 2014). Absorption is a state of attention studied as flow and immersion (Csikszentmihalyi, 1990; Jennett et al., 2008; Sweetser & Wyeth, 2005), not an emotion. Keeping both off the radar lets you learn *which shapes your testers actually enjoy* instead of assuming bigger is better.
 
@@ -157,7 +160,11 @@ The app says so where it applies:
 
 ---
 
-## 4. For developers
+## 4. Credits
+
+Made by [Monkey Studios](https://monkeystudios.io). The Monkey Studios logo (top left, also the browser-tab icon) and the wordmark in the footer both link there. Logo artwork © Monkey Studios. It isn't covered by any code license added to this repo later.
+
+## 5. For developers
 
 No build step. `index.html` loads plain scripts (not ES modules, so it also works from `file://`):
 
@@ -171,11 +178,11 @@ No build step. `index.html` loads plain scripts (not ES modules, so it also work
 | `tests/e2e.mjs` | end-to-end test that drives real Edge through the DevTools protocol, with no npm packages: `node tests/e2e.mjs <outDir> [--headed] [--page=TheoryOfFun.html]` |
 | `.github/workflows/check.yml` | CI: checks that `TheoryOfFun.html` matches its sources and that the scripts parse. The site is served by GitHub Pages straight from `main`. |
 
-The data format (`.json`) is `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 1-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 1-10}, outcomes: { enjoyment, absorption } }] }`.
+The data format (`.json`) is `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption } }] }`.
 
 ---
 
-## 5. References
+## 6. References
 
 All definitions and guides in the app are written in my own words. Each source below was checked to exist: DOIs were resolved through OpenAlex/Crossref, books through their ISBN records, and web sources by loading the URL. Claims were checked against abstracts. The Paul Ekman Group diagram is not included.
 

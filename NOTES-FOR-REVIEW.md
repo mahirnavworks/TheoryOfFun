@@ -2,6 +2,60 @@
 
 Overnight, unattended build (2026-12-02). Every call I made without you is listed below, along with what still needs your attention.
 
+## Round 3 (2026-12-02): logo and 0 ratings
+
+- **Monkey Studios logo** is in the header (top right) and the footer ("Made by"), and links to https://monkeystudios.io in a new tab.
+  - **That site isn't up yet**, so the link will fail until it is.
+  - The image is your attached logo, cropped and with the black background made transparent: `assets/monkey-studios-logo.png`, 2.5 KB.
+  - It shows cream on the dark theme. On the light theme a CSS filter darkens it, because cream on white is invisible.
+  - The header copy hides at phone width; the footer copy stays.
+  - The single-file `TheoryOfFun.html` inlines the logo as a data URI, so it still has no external files.
+  - I did **not** put the logo on exported PNGs, since you didn't ask. It's easy to add if you want the branding on shared images.
+- **Ratings now go down to 0.**
+  - You can drag a point into the centre, and sliders start at 0.
+  - **0 means "felt not at all". Blank still means "doesn't apply" and doesn't count** toward averages or the target match.
+  - Several 0s sit at the centre, so a drag that starts there waits until you move about 16 px, then locks onto the axis you're pulling toward.
+  - Keyboard: <kbd>0</kbd> now sets 0 (it used to mean 10). Type <kbd>1</kbd> then <kbd>0</kbd> quickly for 10, and <kbd>↑</kbd>/<kbd>↓</kbd> nudge the value. Left/right still pick the axis.
+  - Target match is now scaled over 10 points instead of 9.
+  - Imports accept 0, so old files still load unchanged.
+
+## Round 6 (2026-12-02): Reset button and full logo
+
+- **Reset** (chart toolbar, next to Edit target) clears all ratings, the outcomes, ticked overlays, the average overlay and any shared-link overlay.
+  - **With No target** you get a blank slate. **With a target selected**, the dashed target outline stays.
+  - It also exits target-editing mode and unloads a loaded playtest. **Saved playtests are never changed.**
+  - Game, build, tester, date and notes are kept, because they describe the session, not the chart. "New / clear" in the Rate panel is still there for starting the next tester.
+  - Instead of an "are you sure?" dialog, a toast offers **Undo** for 6 seconds. One click is faster, and nothing is lost.
+  - "Reset everything back to zero" is implemented as **blank** (not rated), not 0s. The chart looks the same, but blank axes don't count toward the target match or averages, while 0 would mean "felt not at all" on every axis. Tell me if you meant literal 0s.
+- **Full Monkey Studios logo** replaces the blue pentagon in the header, and it also links to monkeystudios.io.
+  - The image arrived only in chat, not as a file, so I used **`OneDrive\Desktop\MonkeyStudiosFull.png`**, which matches it (same image, 1254×1254). From it I made `assets/monkey-studios-mark.png` (192 px, for the header at 46 px, sharp on high-DPI screens) and `assets/favicon-64.png` (the browser-tab icon). The originals are untouched.
+  - The logo keeps its black background (the art relies on it) and shows as a rounded tile in both themes.
+  - **I removed the wordmark from the top-right of the header,** because the full logo now sits top-left and already says Monkey Studios. Two logos in one bar read as clutter. The wordmark stays in the footer ("Made by"). Easy to bring back if you want it.
+  - The browser-tab icon at 16–32 px is the whole logo, so the text is unreadable at that size. A crop of just the monkey's face would read better. I didn't crop your logo without asking.
+- **Tests:** 44 checks, adding Reset with a target, Undo, Reset with no target, and the logo, links and favicon loading.
+
+## Round 5 (2026-12-02): arrow keys everywhere, clock-hand axis
+
+- **←/→ now move the selected axis from anywhere on the page.** Before, they only worked while the chart had focus, so clicking elsewhere broke them.
+  - **Exceptions, so typing still works:** text boxes, the date field, dropdowns, Notes, and the two outcome sliders keep their normal arrow-key behaviour.
+  - **On an emotion slider,** ←/→ move to the next or previous emotion's slider instead of changing the value, and ↑/↓ change the value. That matches the chart.
+  - **With an emotion guide open,** ←/→ flip through the emotions.
+- **↑/↓, digits, Del and Enter still need the chart or an emotion slider to have focus.** Making ↑/↓ global would break page scrolling, and global digits could change a rating by accident.
+- **The selected axis is drawn as a single radius from the centre to its pill, like a clock hand,** instead of highlighting the whole line through the centre. It's neutral ink, not the playtest's blue, so it doesn't read as part of a shape.
+- **Tests:** 41 checks. They now include real key presses while a button has focus, with nothing focused, while typing in Notes, and on a slider.
+
+## Round 4 (2026-12-02): less clutter under the chart
+
+- **Emotion names around the chart are now pill-shaped buttons**, in the same style as the old chips. They highlight on hover, and clicking one opens its guide. Shadow emotions get a warm outline and ◆.
+- **Removed the row of emotion buttons under the chart**, since the pills replace it.
+- **"On the chart" and "How to read it" are merged into one legend row:** the series drawn, the shadow-emotion key, and a "How to read the chart" link that opens the model dialog, which already explains rings, opposite pairs and arcs.
+- **Help text is one short line.** Keyboard shortcuts are behind a "Keyboard shortcuts" hover tip.
+- **Less noise around the chart:**
+  - no "–" under unrated pills;
+  - the target-match box only appears once there's something to compare;
+  - no axis is highlighted until you interact with one.
+- **Label room is measured from the real pill sizes** at every screen size and in the export, so no pill gets clipped.
+
 ## Round 2 (2026-12-02): schadenfreude, revenge and rage, plus polish
 
 **Your question:** does it make sense to fold schadenfreude into Rivalry, given that competing isn't the same as enjoying an opponent's suffering, or the satisfaction of revenge? And is the satisfaction of rage covered?
@@ -37,9 +91,9 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
 
 `tests/e2e.mjs` drives real Microsoft Edge on this PC through the DevTools protocol, with no npm packages. Final runs:
 
-- `index.html` opened from `file://`, the way the README says (double-click), headless: **30/30 checks passed** (round 2).
-- `TheoryOfFun.html` (the single-file download), headless: **30/30 passed**.
-- `index.html` in a **visible** Edge window (`--headed`): **30/30 passed**. Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
+- `index.html` opened from `file://`, the way the README says (double-click), headless: **44/44 checks passed** (round 6).
+- `TheoryOfFun.html` (the single-file download), headless: **44/44 passed**.
+- `index.html` in a **visible** Edge window (`--headed`): **44/44 passed**. Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
 
 The checks cover:
 - loading;
@@ -70,7 +124,7 @@ Screenshots from the run are in `docs/screenshots/`.
   - Added from games research: Tension, Frustration, Sadness, Curiosity, Mastery, Agency, Rivalry and Meaning.
 - **Overall fun** and **Absorption (flow/immersion)** are optional ratings kept **off** the radar. Enjoyment is the overall valence (Mekler et al. 2014), and absorption is an attention state, not an emotion.
 - **Target presets** (Cozy, Horror, Hard action, Party, Narrative, Sandbox) are **my illustrative guesses**, labelled that way in the app and README.
-- **Ratings are 1–10 or blank** ("doesn't apply"). A blank axis is drawn at the centre with a hollow marker. Single-item ratings are **not psychometrically validated**, and the README says to use the PXI if you need research-grade numbers.
+- **Ratings are 0–10 or blank** ("doesn't apply"). They were 1–10 until round 3. A blank axis is drawn at the centre with a hollow marker. Single-item ratings are **not psychometrically validated**, and the README says to use the PXI if you need research-grade numbers.
 
 **App**
 - **Plain HTML/CSS/JS with no build or framework.** It uses classic `<script>` tags rather than ES modules, because modules don't load from `file://`.
