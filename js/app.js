@@ -25,7 +25,8 @@
       date: todayISO(),
       notes: "",
       ratings: {},
-      outcomes: {}
+      outcomes: {},
+      why: {}            // optional free-text note per emotion: what made the tester give that score
     };
   }
   function todayISO() {
@@ -264,6 +265,7 @@
     if (!ctx) return;
     C.draw(ctx, cssSize, cssSize, chartSpec());
     renderMatch();
+    renderWhy();
   }
 
   function editableRatings() {
@@ -423,6 +425,7 @@
         esc(shortLabel(s)) + "</span><span>" + (isNum(v) ? v : "–") + "</span></div>";
     }).join("");
     tt.innerHTML = '<div class="tt-title">' + esc(ax.name) + (ax.shadow ? " ◆" : "") + "</div>" + rows +
+      (draft.why[ax.id] ? '<div class="tt-why">“' + esc(draft.why[ax.id].length > 140 ? draft.why[ax.id].slice(0, 139) + "…" : draft.why[ax.id]) + '”</div>' : "") +
       '<div class="tt-row" style="margin-top:4px;color:var(--muted)">Click the name for the full guide.</div>';
     tt.hidden = false;
     var wrapW = $("#chart-wrap").clientWidth;
@@ -491,7 +494,15 @@
     range.addEventListener("pointerdown", function () { if (!isOutcome) { activeAxis = AXES.indexOf(item); render(); } });
     range.addEventListener("focus", function () { if (!isOutcome) { axisEngaged = true; activeAxis = AXES.indexOf(item); render(); markActiveRow(); } });
     clr.addEventListener("click", onClear);
-    row.appendChild(name); row.appendChild(range); row.appendChild(val); row.appendChild(clr);
+    row.appendChild(name); row.appendChild(range); row.appendChild(val);
+    if (!isOutcome && !editTarget) {
+      var note = el("button", { class: "snote", type: "button", title: "Why this score? Add a note about " + item.name, "aria-label": "Why this " + item.name + " score? Add a note", "aria-pressed": "false" });
+      note.innerHTML = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 13 11.5H7l-3.2 2.4a.4.4 0 0 1-.65-.32V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z"/></svg>';
+      note.addEventListener("click", function () { focusWhy(AXES.indexOf(item)); });
+      row.appendChild(note);
+      markNote(row, !!draft.why[item.id]);
+    } else row.appendChild(el("span"));
+    row.appendChild(clr);
     return row;
   }
   function renderSliders() {
@@ -543,6 +554,69 @@
   }
   function markActiveRow() {
     $all("#sliders .srow").forEach(function (row) { row.classList.toggle("active", row.getAttribute("data-id") === AXES[activeAxis].id); });
+  }
+
+  // ---------------------------------------------------------------- "why this score?" notes
+  // Self-reports can be off, so the tester can say what actually happened behind each score.
+  // One box under the chart follows the selected emotion; it appears once the tester starts rating.
+  var whyShownFor = null;
+  function whyOf(p) { return (p && p.why) || {}; }
+  // Keep only notes for known emotions, trimmed and capped (also used to sanitise imports).
+  function cleanWhy(w, max) {
+    var out = {};
+    if (w && typeof w === "object") AXES.forEach(function (a) {
+      var t = typeof w[a.id] === "string" ? w[a.id].trim().slice(0, max || 1000) : "";
+      if (t) out[a.id] = t;
+    });
+    return out;
+  }
+  function whyCount(p) { var w = whyOf(p); return AXES.filter(function (a) { return w[a.id]; }).length; }
+  function renderWhy() {
+    var box = $("#why");
+    if (!box) return;
+    var show = axisEngaged && !editTarget;
+    box.hidden = !show;
+    if (!show) { whyShownFor = null; return; }
+    var ax = AXES[activeAxis], v = draft.ratings[ax.id];
+    var name = '<strong class="' + (ax.shadow ? "shadow" : "") + '">' + esc(ax.name) + "</strong>";
+    $("#why-label").innerHTML = isNum(v)
+      ? "What made you score " + name + " " + (v === 8 ? "an " : "a ") + v + "?"
+      : name + " isn&rsquo;t rated yet. Anything to say about it?";
+    var ta = $("#why-text");
+    // Never overwrite what the tester is typing; refresh when the selected emotion changes.
+    if (whyShownFor !== ax.id || document.activeElement !== ta) {
+      var t = draft.why[ax.id] || "";
+      if (ta.value !== t) ta.value = t;
+      whyShownFor = ax.id;
+    }
+    var n = whyCount(draft);
+    $("#why-count").textContent = n ? n + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+  }
+  function setWhy(id, text) {
+    if (text && text.trim()) draft.why[id] = text; else delete draft.why[id];
+    persistDraft();
+    var row = $('#sliders .srow[data-id="' + id + '"]');
+    if (row) markNote(row, !!draft.why[id]);
+    $("#why-count").textContent = whyCount(draft) ? whyCount(draft) + " of " + N + " emotions explained" : "Optional. Saved with the playtest and the image.";
+  }
+  function markNote(row, has) {
+    row.classList.toggle("has-why", has);
+    var b = $(".snote", row);
+    if (b) b.setAttribute("aria-pressed", has ? "true" : "false");
+  }
+  function focusWhy(idx) {
+    activeAxis = idx; axisEngaged = true;
+    render(); markActiveRow();
+    var ta = $("#why-text");
+    $("#why").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    ta.focus({ preventScroll: true });
+  }
+  function bindWhy() {
+    var ta = $("#why-text");
+    ta.addEventListener("input", function () { setWhy(AXES[activeAxis].id, ta.value); });
+    ta.addEventListener("blur", function () { if (draft.why[AXES[activeAxis].id]) { draft.why[AXES[activeAxis].id] = ta.value.trim(); persistDraft(); } });
+    // Esc hands the keyboard back to the chart so arrow and number keys rate again.
+    ta.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); canvas.focus(); } });
   }
 
   // ---------------------------------------------------------------- session fields
@@ -598,6 +672,7 @@
       game: game, build: (draft.build || "").trim(), tester: (draft.tester || "").trim(),
       date: draft.date || todayISO(), notes: draft.notes || "",
       ratings: Object.assign({}, draft.ratings), outcomes: Object.assign({}, draft.outcomes),
+      why: cleanWhy(draft.why),
       model: M.version, savedAt: new Date().toISOString()
     };
     ensureGame(game);
@@ -617,14 +692,14 @@
   // Back to a blank chart: no ratings, outcomes, overlays or shared-link overlay. The game's
   // target shape (if any) is kept, and saved playtests are never touched. Undo is offered.
   function resetChart() {
-    var hasAnything = Object.keys(draft.ratings).length || Object.keys(draft.outcomes).length ||
+    var hasAnything = Object.keys(draft.ratings).length || Object.keys(draft.outcomes).length || whyCount(draft) ||
       checkedIds().length || store.ui.showAverage || sharedView || loadedId;
     if (!hasAnything) { toast(gameTarget() ? "Already blank. Only the target is showing." : "Already blank."); return; }
     var snap = {
-      ratings: Object.assign({}, draft.ratings), outcomes: Object.assign({}, draft.outcomes), loadedId: loadedId,
+      ratings: Object.assign({}, draft.ratings), outcomes: Object.assign({}, draft.outcomes), why: Object.assign({}, draft.why), loadedId: loadedId,
       checked: checkedIds().slice(), showAverage: !!store.ui.showAverage
     };
-    draft.ratings = {}; draft.outcomes = {};
+    draft.ratings = {}; draft.outcomes = {}; draft.why = {};
     loadedId = null;
     store.ui.checked = []; store.ui.showAverage = false;
     if (sharedView) closeShare();
@@ -633,7 +708,7 @@
     persist(); persistDraft();
     syncFields(); syncPresetSelect(); renderSliders(); renderSaved(); renderLegend(); render();
     toast(gameTarget() ? "Reset. The target shape is kept." : "Reset to a blank chart.", 6000, { label: "Undo", fn: function () {
-      draft.ratings = snap.ratings; draft.outcomes = snap.outcomes;
+      draft.ratings = snap.ratings; draft.outcomes = snap.outcomes; draft.why = snap.why;
       loadedId = snap.loadedId && store.playtests.some(function (p) { return p.id === snap.loadedId; }) ? snap.loadedId : null;
       store.ui.checked = snap.checked.filter(function (id) { return store.playtests.some(function (p) { return p.id === id; }); });
       store.ui.showAverage = snap.showAverage;
@@ -674,7 +749,7 @@
       var ms = target ? matchScore(p.ratings, target) : null;
       var meta = el("div", { class: "meta" }, [
         el("div", { class: "title" }, [dot, playtestLabel(p)]),
-        el("div", { class: "sub2", text: playtestSub(p) + (ms ? " · " + ms.score + "% match" : "") + (isNum(p.outcomes && p.outcomes.enjoyment) ? " · fun " + p.outcomes.enjoyment + "/10" : "") + (p.notes ? " · “" + p.notes.slice(0, 60) + (p.notes.length > 60 ? "…" : "") + "”" : "") })
+        el("div", { class: "sub2", text: playtestSub(p) + (ms ? " · " + ms.score + "% match" : "") + (isNum(p.outcomes && p.outcomes.enjoyment) ? " · fun " + p.outcomes.enjoyment + "/10" : "") + (whyCount(p) ? " · " + whyCount(p) + " why-note" + (whyCount(p) > 1 ? "s" : "") : "") + (p.notes ? " · “" + p.notes.slice(0, 60) + (p.notes.length > 60 ? "…" : "") + "”" : "") })
       ]);
       var actions = el("div", { class: "row-actions" }, [
         el("button", { class: "btn tiny", type: "button", text: "Load", title: "Load into the Rate panel to view or edit", onclick: function () { loadPlaytest(p.id); } }),
@@ -690,7 +765,8 @@
     if (!p) return;
     draft = {
       game: p.game, build: p.build, tester: p.tester, date: p.date, notes: p.notes,
-      ratings: Object.assign({}, p.ratings), outcomes: Object.assign({}, p.outcomes || {})
+      ratings: Object.assign({}, p.ratings), outcomes: Object.assign({}, p.outcomes || {}),
+      why: Object.assign({}, whyOf(p))
     };
     loadedId = p.id;
     editTarget = false; syncEditTargetUI();
@@ -714,16 +790,19 @@
     box.innerHTML = "";
     if (!ov.length) return;
     // Columns run oldest -> newest (by date, then save time) so the delta reads "what changed".
-    var cols = ov.map(function (p, i) { return { p: p, label: (p.build ? "b" + p.build : "#" + (i + 1)) + (p.tester ? " " + p.tester : ""), r: p.ratings, color: seriesColor(1 + (i % 5)) }; });
+    var cols = ov.map(function (p, i) { return { p: p, label: (p.build ? "b" + p.build : "#" + (i + 1)) + (p.tester ? " " + p.tester : ""), r: p.ratings, w: whyOf(p), color: seriesColor(1 + (i % 5)) }; });
     cols.sort(function (a, b) { return (a.p.date || "").localeCompare(b.p.date || "") || (a.p.savedAt || "").localeCompare(b.p.savedAt || ""); });
     var hasDraft = AXES.some(function (a) { return isNum(draft.ratings[a.id]); }) && !loadedId;
-    if (hasDraft) cols.push({ label: "current", r: draft.ratings, color: seriesColor(0) });
+    if (hasDraft) cols.push({ label: "current", r: draft.ratings, w: draft.why, color: seriesColor(0) });
     var target = gameTarget();
     var thead = "<thead><tr><th>Emotion</th>" + (target ? "<th>Target</th>" : "") + cols.map(function (c) {
       return '<th title="' + esc(c.label) + '"><i class="dot" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:' + c.color + '"></i> ' + esc(c.label.length > 14 ? c.label.slice(0, 13) + "…" : c.label) + "</th>";
     }).join("") + (cols.length >= 2 ? '<th title="Rightmost column minus leftmost column">Δ newest−oldest</th>' : "") + "</tr></thead>";
     var rows = AXES.map(function (a) {
-      var cells = cols.map(function (c) { return "<td>" + (isNum(c.r[a.id]) ? c.r[a.id] : "–") + "</td>"; }).join("");
+      var cells = cols.map(function (c) {
+        var note = c.w[a.id];
+        return (note ? '<td class="has-why" title="' + esc(note) + '">' : "<td>") + (isNum(c.r[a.id]) ? c.r[a.id] : "–") + "</td>";
+      }).join("");
       var delta = "";
       if (cols.length >= 2) {
         var f = cols[0].r[a.id], l = cols[cols.length - 1].r[a.id];
@@ -734,7 +813,15 @@
       }
       return "<tr><td>" + esc(a.name) + (a.shadow ? " ◆" : "") + "</td>" + (target ? "<td>" + (isNum(target[a.id]) ? target[a.id] : "–") + "</td>" : "") + cells + delta + "</tr>";
     }).join("");
-    box.innerHTML = '<h3 class="sub">Side by side</h3><table>' + thead + "<tbody>" + rows + "</tbody></table>";
+    // The testers' own reasons, per emotion, so a surprising score can be checked against what happened.
+    var notes = AXES.map(function (a) {
+      var items = cols.filter(function (c) { return c.w[a.id]; }).map(function (c) {
+        return '<li><i class="dot" style="background:' + c.color + '"></i><span class="who">' + esc(c.label) + " · " + (isNum(c.r[a.id]) ? c.r[a.id] : "–") + "</span> " + esc(c.w[a.id]) + "</li>";
+      });
+      return items.length ? "<div class=\"why-group\"><h4>" + esc(a.name) + "</h4><ul>" + items.join("") + "</ul></div>" : "";
+    }).join("");
+    box.innerHTML = '<h3 class="sub">Side by side</h3><table>' + thead + "<tbody>" + rows + "</tbody></table>" +
+      (notes ? '<h3 class="sub">Why they scored it</h3><div class="why-notes">' + notes + "</div>" : "");
   }
 
   // ---------------------------------------------------------------- target presets
@@ -861,16 +948,15 @@
 
   // ---------------------------------------------------------------- image export
   function exportCanvas() {
-    var W = 1200, H = 1400;
-    var cv = document.createElement("canvas");
-    cv.width = W; cv.height = H;
-    var c = cv.getContext("2d");
+    // Everything is drawn onto a tall transparent sheet first, then cropped onto the card, so the
+    // image grows to fit the testers' notes. Without notes it stays 1200 x 1400.
+    var W = 1200, MIN_H = 1400;
+    var sheet = document.createElement("canvas");
+    sheet.width = W; sheet.height = 6000;
+    var c = sheet.getContext("2d");
     var th = chartTheme();
     var bg = cssVar("--bg"), surface = cssVar("--surface");
     var font = "system-ui, 'Segoe UI', Roboto, sans-serif";
-    c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    // card
-    roundRect(c, 24, 24, W - 48, H - 48, 28); c.fillStyle = surface; c.fill();
 
     // header
     var title = (currentGame() || "Untitled game") + (draft.build ? "  ·  build " + draft.build : "");
@@ -910,7 +996,7 @@
     var x = 64, rowH = 38;
     var series = buildSeries().filter(function (s) { return Object.keys(s.ratings || {}).length; }).reverse();
     series.forEach(function (s) {
-      var label = s.kind === "current" ? (loadedId ? "This playtest" : "This playtest") : s.label;
+      var label = s.kind === "current" ? "This playtest" : s.label;
       label = fitText(c, label, 470);
       var w = 52 + c.measureText(label).width + 36;
       if (x + w > W - 64) { x = 64; ly += rowH; }
@@ -923,12 +1009,76 @@
     c.fillStyle = th.shadow; c.fillRect(64, ly - 6, 40, 12);
     c.fillStyle = th.textMuted; c.font = "22px " + font;
     c.fillText("◆ shadow emotion (unpleasant in the moment, but a game may want it)   ·   0–10 scale", 116, ly);
-    c.textAlign = "right"; c.fillText("Theory of Fun · playtest radar", W - 64, H - 64);
-    c.textAlign = "left";
-    if (draft.notes) {
-      c.fillText(fitText(c, "Notes: " + draft.notes.replace(/\s+/g, " "), W - 520), 64, H - 64);
+    var y = ly + 30;
+
+    // the tester's own words: per-emotion "why" notes in two balanced columns, then general notes
+    c.textBaseline = "top";
+    var whys = AXES.filter(function (a) { return draft.why[a.id]; });
+    if (whys.length) {
+      y += 34;
+      c.strokeStyle = th.grid; c.lineWidth = 2; c.beginPath(); c.moveTo(64, y - 18); c.lineTo(W - 64, y - 18); c.stroke();
+      c.fillStyle = th.text; c.font = "700 30px " + font;
+      c.fillText("Why these scores", 64, y);
+      var hw = c.measureText("Why these scores").width;
+      c.fillStyle = th.textMuted; c.font = "22px " + font;
+      c.fillText("in the tester\u2019s words", 64 + hw + 16, y + 7);
+      y += 54;
+      var cols2 = whys.length > 1 ? 2 : 1, gap = 48;
+      var colW = (W - 128 - gap * (cols2 - 1)) / cols2;
+      var colY = [y, y];
+      whys.forEach(function (a) {
+        var col = cols2 === 2 && colY[1] < colY[0] ? 1 : 0;
+        var cx = 64 + col * (colW + gap), cy = colY[col];
+        var v = draft.ratings[a.id];
+        c.font = "700 24px " + font; c.fillStyle = a.shadow ? th.shadowInk : th.text;
+        var head = a.name + (a.shadow ? " ◆" : "");
+        c.fillText(head, cx, cy);
+        var headW = c.measureText(head).width;
+        if (isNum(v)) { c.fillStyle = th.textMuted; c.font = "600 24px " + font; c.fillText(" \u2014 " + v + "/10", cx + headW, cy); }
+        cy += 34;
+        c.font = "23px " + font; c.fillStyle = th.text;
+        wrapLines(c, draft.why[a.id], colW, 8).forEach(function (line) { c.fillText(line, cx, cy); cy += 32; });
+        colY[col] = cy + 22;
+      });
+      y = Math.max(colY[0], cols2 === 2 ? colY[1] : 0);
     }
+    if (draft.notes && draft.notes.trim()) {
+      y += whys.length ? 4 : 34;
+      c.fillStyle = th.text; c.font = "700 24px " + font;
+      c.fillText("Notes", 64, y); y += 34;
+      c.font = "23px " + font;
+      wrapLines(c, draft.notes, W - 128, 6).forEach(function (line) { c.fillText(line, 64, y); y += 32; });
+    }
+
+    var H = Math.max(MIN_H, Math.ceil(y + 90));
+    var cv = document.createElement("canvas");
+    cv.width = W; cv.height = H;
+    var out = cv.getContext("2d");
+    out.fillStyle = bg; out.fillRect(0, 0, W, H);
+    roundRect(out, 24, 24, W - 48, H - 48, 28); out.fillStyle = surface; out.fill();
+    out.drawImage(sheet, 0, 0, W, H, 0, 0, W, H);
+    out.fillStyle = th.textMuted; out.font = "22px " + font; out.textBaseline = "middle"; out.textAlign = "right";
+    out.fillText("Theory of Fun · playtest radar", W - 64, H - 64);
     return cv;
+  }
+  // Word-wrap text to maxW, keeping the tester's line breaks; at most maxLines (last one gets "…").
+  function wrapLines(c, text, maxW, maxLines) {
+    var lines = [];
+    String(text).split(/\r?\n/).forEach(function (para) {
+      var words = para.trim().split(/\s+/).filter(Boolean), line = "";
+      words.forEach(function (w) {
+        while (c.measureText(w).width > maxW && w.length > 1) { // a single over-long word: hard-break it
+          var k = w.length; while (k > 1 && c.measureText(w.slice(0, k)).width > maxW) k--;
+          if (line) { lines.push(line); line = ""; }
+          lines.push(w.slice(0, k)); w = w.slice(k);
+        }
+        var test = line ? line + " " + w : w;
+        if (c.measureText(test).width <= maxW) line = test; else { if (line) lines.push(line); line = w; }
+      });
+      if (line) lines.push(line);
+    });
+    if (lines.length > maxLines) { lines = lines.slice(0, maxLines); lines[maxLines - 1] = fitText(c, lines[maxLines - 1] + " …", maxW); }
+    return lines;
   }
   function roundRect(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
@@ -1035,7 +1185,7 @@
       id: typeof p.id === "string" && p.id ? p.id.slice(0, 64) : uid(),
       game: String(p.game || "Untitled game").slice(0, 120), build: String(p.build || "").slice(0, 60),
       tester: String(p.tester || "").slice(0, 80), date: String(p.date || "").slice(0, 20),
-      notes: String(p.notes || "").slice(0, 5000), ratings: ratings, outcomes: outcomes,
+      notes: String(p.notes || "").slice(0, 5000), ratings: ratings, outcomes: outcomes, why: cleanWhy(p.why),
       model: p.model || M.version, savedAt: p.savedAt || new Date().toISOString()
     };
   }
@@ -1050,7 +1200,8 @@
       if (!p) { skipped++; return; }
       var existing = store.playtests.find(function (x) { return x.id === p.id; });
       if (existing) {
-        if (JSON.stringify(existing.ratings) === JSON.stringify(p.ratings) && existing.notes === p.notes) { skipped++; return; }
+        if (JSON.stringify(existing.ratings) === JSON.stringify(p.ratings) && existing.notes === p.notes &&
+            JSON.stringify(cleanWhy(existing.why)) === JSON.stringify(p.why)) { skipped++; return; }
         p.id = uid(); // same id, different content: keep both
       }
       store.playtests.unshift(p); added++;
@@ -1096,6 +1247,7 @@
       f: "tof", v: 1, m: M.version, i: loadedId || undefined,
       g: currentGame() || "Untitled game", b: draft.build || "", t: draft.tester || "", d: draft.date || "",
       n: (draft.notes || "").slice(0, 280), r: draft.ratings, o: draft.outcomes,
+      w: whyCount(draft) ? cleanWhy(draft.why, 280) : undefined,
       tg: gameTarget() || undefined
     };
     var base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : HOSTED_URL;
@@ -1117,7 +1269,7 @@
     try {
       var data = JSON.parse(b64urlDecode(m[1]));
       if (!data || data.f !== "tof") throw new Error("not a Theory of Fun link");
-      var p = validatePlaytest({ id: data.i, game: data.g, build: data.b, tester: data.t, date: data.d, notes: data.n, ratings: data.r, outcomes: data.o, model: data.m });
+      var p = validatePlaytest({ id: data.i, game: data.g, build: data.b, tester: data.t, date: data.d, notes: data.n, ratings: data.r, outcomes: data.o, why: data.w, model: data.m });
       if (!p) throw new Error("no ratings");
       sharedView = p;
       sharedTarget = data.tg || null;
@@ -1223,11 +1375,12 @@
     bindTarget();
     bindTabs();
     bindShare();
+    bindWhy();
     $("#btn-save").addEventListener("click", function () { savePlaytest(false); });
     $("#btn-save-new").addEventListener("click", function () { savePlaytest(true); });
     $("#btn-reset").addEventListener("click", resetChart);
     $("#btn-new").addEventListener("click", function () {
-      var hasRatings = Object.keys(draft.ratings).length;
+      var hasRatings = Object.keys(draft.ratings).length || whyCount(draft);
       if (hasRatings && !loadedId && !window.confirm("Clear the current unsaved ratings?")) return;
       draft = blankDraft(draft); loadedId = null; persistDraft();
       syncFields(); renderSliders(); renderSaved(); renderLegend(); render();

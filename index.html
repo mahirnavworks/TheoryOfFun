@@ -7,7 +7,7 @@
   <meta name="description" content="Rate how strongly a playtest made you feel 18 research-backed game emotions, on a circular radar chart. Save, compare and share playtests.">
   <link rel="icon" type="image/png" href="assets/favicon-64.png">
   <link rel="apple-touch-icon" href="assets/monkey-studios-mark.png">
-  <link rel="stylesheet" href="css/style.css?v=831f83bbc7">
+  <link rel="stylesheet" href="css/style.css?v=325e24beac">
 </head>
 <body>
   <a class="skip" href="#rate-panel">Skip to rating controls</a>
@@ -60,6 +60,11 @@
       <div class="chart-wrap" id="chart-wrap">
         <canvas id="chart" tabindex="0" role="img" aria-label="Radar chart of emotion ratings from 0 to 10. Use the sliders in the Rate panel, or focus the chart and use arrow keys and number keys."></canvas>
         <div class="tooltip" id="tooltip" role="status" hidden></div>
+      </div>
+      <div class="why" id="why" hidden>
+        <label for="why-text" id="why-label"></label>
+        <textarea id="why-text" rows="2" maxlength="1000" placeholder="Optional. Describe the moment: what happened in the game, and what you did or felt."></textarea>
+        <div class="why-foot"><span id="why-count"></span><span class="why-keys"><kbd>Esc</kbd> back to the chart</span></div>
       </div>
       <p class="chart-help">Drag a point to rate it 0&ndash;10 (centre = 0). Click an emotion's name to see what it means.</p>
       <p class="chart-keys" aria-label="Keyboard controls"><kbd>&larr;</kbd><kbd>&rarr;</kbd> pick emotion <span class="sep">&middot;</span> <kbd>0</kbd>&ndash;<kbd>9</kbd> rate <span class="hint-inline">(<kbd>1</kbd><kbd>0</kbd> = 10)</span> <span class="sep">&middot;</span> <kbd>&uarr;</kbd><kbd>&darr;</kbd> nudge <span class="sep">&middot;</span> <kbd>Del</kbd> clear <span class="sep">&middot;</span> <kbd>Enter</kbd> guide</p>
@@ -192,6 +197,6 @@
   <script src="js/references.js?v=2a2952a9cd"></script>
   <script src="js/model.js?v=f1a2fd6dc7"></script>
   <script src="js/chart.js?v=871fc83141"></script>
-  <script src="js/app.js?v=26a0cad665"></script>
+  <script src="js/app.js?v=38db4c46ee"></script>
 </body>
 </html>

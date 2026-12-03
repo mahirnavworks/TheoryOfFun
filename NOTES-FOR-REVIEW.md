@@ -2,6 +2,21 @@
 
 Overnight, unattended build (2026-12-02). Every call I made without you is listed below, along with what still needs your attention.
 
+## Round 10 (2026-12-02): "why this score?" notes
+
+Your teammate's point: testers aren't always reliable narrators of their own feelings, so let them say *why* they gave each score.
+- **Where it lives:** a box directly under the chart, because that is where the tester's eyes are right after rating. It stays hidden until they start rating, then follows the selected emotion and asks *"What made you score Sadness a 10?"* (or notes that the emotion isn't rated yet). It's optional and saves as they type.
+- **Keyboard:** typing in the box never changes scores (digits and arrows go into the text). <kbd>Esc</kbd> hands the keyboard back to the chart.
+- **Slider rows:** each has a small speech-bubble button that opens the same box for that emotion. It turns solid once a note exists, so you can see at a glance which scores are explained.
+- **Captured everywhere the playtest goes:** saved playtests, the exported/copied PNG (a "Why these scores" section in two columns; the card grows taller as needed and stays 1200×1400 with no notes), JSON export/import, share links, the chart tooltip, and a "Why they scored it" list under **Saved & compare** grouping every overlaid tester's reason per emotion.
+- **Calls I made:**
+  - Clearing a rating keeps its note, since the tester may re-rate. **Reset** clears notes along with ratings, and Undo brings them back.
+  - Up to 1,000 characters per note. Share links carry the first 280 characters of each note to keep links pasteable. Discord's 2,000-character message limit can still be exceeded by a playtest with many long notes; use Download .json for those.
+  - The PNG shows up to 8 lines per note, then "…". The general Notes field on the PNG now wraps over several lines instead of being cut to one.
+  - I didn't add a research citation for the unreliable-self-report rationale, because I didn't look one up and check it this round. The README labels the feature a design choice.
+- **Fixed in passing:** a stray control character had replaced the ◆ in one CSS rule (`.chip.shadow::after`, used by the model dialog). It is ◆ again.
+- **Tests:** 59 checks, all passing on both `index.html` and `TheoryOfFun.html`. They now cover the prompt appearing, typing (digits go into the note), Esc, switching emotions, save/reload, the compare list, Reset/Undo, the PNG growing, JSON round trip and share link.
+
 ## Round 3 (2026-12-02): logo and 0 ratings
 
 - **Monkey Studios logo** is in the header (top right) and the footer ("Made by"), and links to https://monkeystudios.io in a new tab.
@@ -114,9 +129,9 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
 
 `tests/e2e.mjs` drives real Microsoft Edge on this PC through the DevTools protocol, with no npm packages. Final runs:
 
-- `index.html` opened from `file://`, the way the README says (double-click), headless: **48/48 checks passed** (round 8).
-- `TheoryOfFun.html` (the single-file download), headless: **48/48 passed**.
-- `index.html` in a **visible** Edge window (`--headed`): **48/48 passed**. Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
+- `index.html` opened from `file://`, the way the README says (double-click), headless: **59/59 checks passed** (round 10).
+- `TheoryOfFun.html` (the single-file download), headless: **59/59 passed** (round 10).
+- `index.html` in a **visible** Edge window (`--headed`): **48/48 passed** (round 8; not re-run in round 10). Afterwards, PowerShell `Get-Clipboard -Format Image` returned a **1200×1400 image**. The real Windows clipboard received the chart from a `file://` page.
 
 The checks cover:
 - loading;

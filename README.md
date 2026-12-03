@@ -140,7 +140,9 @@ Ekman's list (Paul Ekman Group, n.d.; Ekman, 2003) describes enjoyable emotions 
 | <kbd>Enter</kbd> | Open the selected emotion's guide |
 | <kbd>↑</kbd>/<kbd>↓</kbd> | Nudge the value (chart or slider focused) |
 
-Optionally rate Overall fun and Absorption, then **Save playtest**. **Reset** returns the chart to blank and keeps the target profile; it never alters saved playtests, and it can be undone. *Recommended practice (not research-derived):* save an observer rating as a separate playtest, so reported and observed experience can be compared.
+**Why notes.** Testers do not always report their own feelings accurately (a concern raised in review; no source is cited here). Once rating starts, a box under the chart asks about the selected emotion, e.g. *"What made you score Sadness a 10?"* The tester can describe the moment in their own words. The answer is optional and follows the selected emotion (<kbd>Esc</kbd> returns the keyboard to the chart). The speech-bubble button on each slider row opens the same box and fills in once a note exists. Notes are saved with the playtest; they appear in the exported image, the JSON, share links, the chart tooltip and, per emotion and tester, under **Saved & compare**, so a surprising score can be checked against what the tester actually describes. *(Design choice, not research-derived.)*
+
+Optionally rate Overall fun and Absorption, then **Save playtest**. **Reset** returns the chart to blank (ratings and why notes) and keeps the target profile; it never alters saved playtests, and it can be undone. *Recommended practice (not research-derived):* save an observer rating as a separate playtest, so reported and observed experience can be compared.
 
 **Comparison.** Under **Saved & compare**, overlay up to five playtests. A table shows every axis and the change from the oldest to the newest; **Overlay average** combines testers on one build. Each playtest shows its target match.
 
@@ -148,13 +150,13 @@ Optionally rate Overall fun and Absorption, then **Save playtest**. **Reset** re
 *Figure 3. Two builds compared against a target.*
 
 **Sharing.**
-- **Copy image** copies a summary card to the clipboard (paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, e.g. into Discord); if the clipboard is blocked, the image downloads instead.
+- **Copy image** copies a summary card, including the tester's why notes and general notes, to the clipboard (paste with <kbd>Ctrl</kbd>+<kbd>V</kbd>, e.g. into Discord); if the clipboard is blocked, the image downloads instead.
 - **Download PNG** saves the same card.
 - **Copy link** encodes the current playtest and target in the URL fragment, which is not sent to the server; the recipient can add it with one click.
 - **Share data** exports and imports JSON files, and de-duplicates on import.
 
 ![Figure 4. Exported summary card.](docs/screenshots/exported-image.png)
-*Figure 4. Exported summary card.*
+*Figure 4. Exported summary card. The card grows to fit the tester's why notes.*
 
 ---
 
@@ -183,7 +185,7 @@ Static HTML, CSS and JavaScript with no build step. Plain scripts (not ES module
 | `tests/e2e.mjs` | End-to-end test driving Edge via DevTools, with no dependencies: `node tests/e2e.mjs <outDir> [--headed] [--page=TheoryOfFun.html]` |
 | `.github/workflows/check.yml` | CI: syntax, reference integrity, bundle and stamp freshness. Pages serves `main` directly. |
 
-Data format: `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption } }] }`.
+Data format: `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption }, why: {axisId: "tester's note"} }] }`. `why` is optional; files without it still import.
 
 **Credits.** [Monkey Studios](https://monkeystudios.io). Logo artwork © Monkey Studios; it is not covered by any code license added to this repository.
 

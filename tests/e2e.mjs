@@ -141,6 +141,7 @@ try {
   const idx = (id) => evaluate(`window.TOF_MODEL.AXES.findIndex(a => a.id === ${JSON.stringify(id)})`);
   check(`App loads from file:// and builds all ${N} rating rows`, await evaluate(`!!window.TOF_APP && document.querySelectorAll('#sliders .srow').length === ${N}`), pageUrl);
   await screenshot("01-empty.png");
+  check("The 'why this score?' box stays out of the way until the tester starts rating", await evaluate("document.querySelector('#why').hidden"));
 
   // ---- Geometry: opposites across, all-10 = perfect circle
   const geo = await evaluate(`(() => {
@@ -214,7 +215,7 @@ try {
       await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: "Digit" + key, windowsVirtualKeyCode: vk });
       return;
     }
-    const code = { ArrowRight: 39, ArrowLeft: 37, Delete: 46 }[key];
+    const code = { ArrowRight: 39, ArrowLeft: 37, Delete: 46, Escape: 27 }[key];
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: key, windowsVirtualKeyCode: code });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
   };
@@ -282,6 +283,29 @@ try {
   check("Target match score shown", await evaluate("!document.querySelector('#match').hidden && /%/.test(document.querySelector('#match').textContent)"),
     await evaluate("document.querySelector('#match').textContent"));
 
+  // ---- "Why this score?" notes: the note button opens a prompt under the chart for that emotion
+  await clickSel('#sliders .srow[data-id="sadness"] .snote');
+  await sleep(250);
+  const w1 = await evaluate("({ shown: !document.querySelector('#why').hidden, label: document.querySelector('#why-label').textContent, focused: document.activeElement.id })");
+  check("The note button next to an emotion asks why, under the chart, with the cursor in the box", w1.shown && /What made you score Sadness a 3\?/.test(w1.label) && w1.focused === "why-text", JSON.stringify(w1));
+  await send("Input.insertText", { text: "The letter from my sister in chapter " });
+  await press("2");
+  await send("Input.insertText", { text: ". I put the controller down for a minute." });
+  const w2 = await evaluate(`({ why: window.TOF_APP.getDraft().why.sadness, rating: window.TOF_APP.getDraft().ratings.sadness, marked: document.querySelector('#sliders .srow[data-id="sadness"]').classList.contains('has-why') })`);
+  check("Typing a note stores it for that emotion and marks its row (digits go into the text, not the score)", /chapter 2\. I put the controller down for a minute\.$/.test(w2.why) && w2.rating === 3 && w2.marked, JSON.stringify(w2));
+  await press("Escape");
+  check("Esc in the note hands the keyboard back to the chart", (await evaluate("document.activeElement.id")) === "chart");
+  await press("ArrowRight");
+  const w3 = await evaluate("({ label: document.querySelector('#why-label').textContent, text: document.querySelector('#why-text').value })");
+  check("Moving to another emotion switches the prompt to it", /Meaning a 6\?/.test(w3.label) && w3.text === "", JSON.stringify(w3));
+  await typeInto("#why-text", "Talking to the old gardener about why he stayed.");
+  await press("ArrowLeft");
+  check("Going back shows the note already written", /controller down for a minute\.$/.test(await evaluate("document.querySelector('#why-text').value")));
+  await press("ArrowRight");
+  await evaluate("window.scrollTo(0, 0); true");
+  await sleep(150);
+  await screenshot("02b-why-note.png");
+
   // ---- Open info panel by clicking an emotion name ON THE CHART (Wonder, index 6)
   const wAng = -Math.PI / 2 + (await idx("wonder")) * (2 * Math.PI) / N;
   const lr = g.R + 16 + 10;
@@ -314,7 +338,8 @@ try {
   await navigate(pageUrl);
   const after = await evaluate("window.TOF_APP.getStore().playtests");
   check("Saved playtest survives a page reload", after.length === 1 && after[0].game === "Moss Garden" && after[0].build === "0.4.2" && after[0].tester === "Ana" &&
-    after[0].date === "2026-12-01" && /greenhouse/.test(after[0].notes) && Object.keys(first).every((k) => after[0].ratings[k] === first[k]),
+    after[0].date === "2026-12-01" && /greenhouse/.test(after[0].notes) && Object.keys(first).every((k) => after[0].ratings[k] === first[k]) &&
+    /letter from my sister/.test(after[0].why?.sadness) && /gardener/.test(after[0].why?.meaning),
     `${after.length} playtest(s) after reload`);
 
   // ---- Second playtest (new build), save, overlay both
@@ -322,6 +347,9 @@ try {
   await typeInto("#f-tester", "Ben");
   const second = { excitement: 5, tension: 3, frustration: 3, anger: 2, payback: 2, rivalry: 1, sadness: 4, meaning: 7, wonder: 7, curiosity: 8, calm: 8, relief: 4, fiero: 4, connection: 6, amusement: 6, sensation: 8, agency: 7, mastery: 6 };
   await evaluate(`(() => { const r = ${JSON.stringify(second)}; Object.keys(r).forEach(k => window.TOF_APP.setRating(k, r[k])); })()`);
+  check("A fresh playtest starts with no notes", (await evaluate("Object.keys(window.TOF_APP.getDraft().why).length")) === 0);
+  await clickSel('#sliders .srow[data-id="sadness"] .snote');
+  await typeInto("#why-text", "Honestly not sad, the music was just slow.");
   await clickSel("#btn-save");
   await sleep(200);
   await clickSel("#tab-saved");
@@ -334,19 +362,22 @@ try {
   const ov = await evaluate("window.TOF_APP.getStore().ui.checked.length");
   check("Two saved playtests overlaid for comparison", ov === 2, `${ov} overlays; legend: ${await evaluate("document.querySelector('#legend').innerText.replace(/\\n/g, ' | ')")}`);
   check("Side-by-side comparison table shown", await evaluate("document.querySelectorAll('#compare tbody tr').length === " + N));
+  const wn = await evaluate("document.querySelector('#compare .why-notes')?.innerText || ''");
+  check("Compare view lists each tester's reasons under the emotion", /Sadness/.test(wn) && /letter from my sister/.test(wn) && /music was just slow/.test(wn) && /Ana · 3/.test(wn) && /Ben · 4/.test(wn), wn.replace(/\n/g, " | ").slice(0, 200));
   await screenshot("05-two-playtests-overlaid.png");
 
   // ---- Reset with a target selected: everything clears, the target outline stays, Undo restores
-  await evaluate("window.TOF_APP.setRating('wonder', 7); window.TOF_APP.setRating('calm', 2); true");
+  await evaluate("window.TOF_APP.setRating('wonder', 7); window.TOF_APP.setRating('calm', 2); document.querySelector('#sliders .srow[data-id=\"wonder\"] .snote').click(); true");
+  await typeInto("#why-text", "The glasshouse at dawn.");
   await clickSel("#btn-reset");
   await sleep(200);
-  const rs = await evaluate("(() => { const d = window.TOF_APP.getDraft(), s = window.TOF_APP.getStore(); return { ratings: Object.keys(d.ratings).length, checked: s.ui.checked.length, target: !!s.games['Moss Garden'].target, legend: document.querySelector('#legend').innerText, saved: s.playtests.length }; })()");
-  check("Reset clears ratings and overlays but keeps the target outline (and saved playtests)", rs.ratings === 0 && rs.checked === 0 && rs.target && /Target: Moss Garden/.test(rs.legend) && rs.saved === 2, JSON.stringify(rs));
+  const rs = await evaluate("(() => { const d = window.TOF_APP.getDraft(), s = window.TOF_APP.getStore(); return { ratings: Object.keys(d.ratings).length, checked: s.ui.checked.length, target: !!s.games['Moss Garden'].target, legend: document.querySelector('#legend').innerText, saved: s.playtests.length, why: Object.keys(d.why).length }; })()");
+  check("Reset clears ratings, notes and overlays but keeps the target outline (and saved playtests)", rs.ratings === 0 && rs.why === 0 && rs.checked === 0 && rs.target && /Target: Moss Garden/.test(rs.legend) && rs.saved === 2, JSON.stringify(rs));
   await screenshot("05b-reset-keeps-target.png");
   await clickSel("#toast .toast-action");
   await sleep(200);
-  const un = await evaluate("({ wonder: window.TOF_APP.getDraft().ratings.wonder, checked: window.TOF_APP.getStore().ui.checked.length })");
-  check("Undo after Reset restores ratings and overlays", un.wonder === 7 && un.checked === 2, JSON.stringify(un));
+  const un = await evaluate("({ wonder: window.TOF_APP.getDraft().ratings.wonder, why: window.TOF_APP.getDraft().why.wonder, checked: window.TOF_APP.getStore().ui.checked.length })");
+  check("Undo after Reset restores ratings, notes and overlays", un.wonder === 7 && un.why === "The glasshouse at dawn." && un.checked === 2, JSON.stringify(un));
 
   // ---- PNG export (download button)
   await clickSel("#btn-download-image");
@@ -374,6 +405,7 @@ try {
   check("JSON export downloads a file", !!json, json || "");
   const exported = JSON.parse(readFileSync(json, "utf8"));
   check("Export contains both playtests and the target", exported.playtests.length === 2 && !!exported.games["Moss Garden"]?.target);
+  check("Export carries each tester's 'why' notes", exported.playtests.some((p) => /letter from my sister/.test(p.why?.sadness)) && exported.playtests.some((p) => /music was just slow/.test(p.why?.sadness)));
   await evaluate("localStorage.clear(); true");
   await navigate(pageUrl);
   check("Store is empty before import", (await evaluate("window.TOF_APP.getStore().playtests.length")) === 0);
@@ -385,9 +417,9 @@ try {
   const imported = await evaluate("window.TOF_APP.getStore()");
   const same = exported.playtests.every((p) => {
     const q = imported.playtests.find((x) => x.id === p.id);
-    return q && JSON.stringify(Object.entries(q.ratings).sort()) === JSON.stringify(Object.entries(p.ratings).sort()) && q.game === p.game && q.build === p.build && q.tester === p.tester && q.notes === p.notes;
+    return q && JSON.stringify(Object.entries(q.ratings).sort()) === JSON.stringify(Object.entries(p.ratings).sort()) && q.game === p.game && q.build === p.build && q.tester === p.tester && q.notes === p.notes && JSON.stringify(q.why) === JSON.stringify(p.why);
   });
-  check("Importing the exported file restores the same ratings", imported.playtests.length === 2 && same, `${imported.playtests.length} playtests imported`);
+  check("Importing the exported file restores the same ratings and notes", imported.playtests.length === 2 && same, `${imported.playtests.length} playtests imported`);
   check("Import restores the game's target", !!imported.games["Moss Garden"]?.target);
   await evaluate(`(() => { const s = ${JSON.stringify(json.replace(/\\/g, "/"))}; return true; })()`);
   // Re-import is de-duplicated
@@ -410,6 +442,9 @@ try {
   await evaluate("(() => { const s = window.TOF_APP.getStore(); const p = s.playtests.slice().sort((a, b) => a.date.localeCompare(b.date)); window.TOF_APP.loadPlaytest(p[1].id); return true; })()");
   await sleep(200);
   await screenshot("09a-loaded-playtest-with-overlay.png");
+  await evaluate("(() => { const s = window.TOF_APP.getStore(); window.TOF_APP.loadPlaytest(s.playtests.find(p => p.build === '0.4.2').id); return true; })()");
+  const dims = await evaluate("(() => { const a = window.TOF_APP.exportCanvas(); return { w: a.width, h: a.height }; })()");
+  check("Exported image grows to include the 'why' notes", dims.w === 1200 && dims.h > 1400, JSON.stringify(dims));
   const dataUrl = await evaluate("window.TOF_APP.exportCanvas().toDataURL('image/png')");
   writeFileSync(join(outDir, "09-exported-image.png"), Buffer.from(dataUrl.split(",")[1], "base64"));
   console.log("      exported image -> " + join(outDir, "09-exported-image.png"));
@@ -430,7 +465,8 @@ try {
   await sleep(200);
   const afterShare = await evaluate("window.TOF_APP.getStore()");
   const sp = afterShare.playtests[0];
-  check("Adding a shared playtest stores it with identical ratings and the target", afterShare.playtests.length === 1 && Object.keys(first).every((k) => sp.ratings[k] === first[k]) && !!afterShare.games["Moss Garden"]?.target,
+  check("Adding a shared playtest stores it with identical ratings, notes and the target", afterShare.playtests.length === 1 && Object.keys(first).every((k) => sp.ratings[k] === first[k]) && !!afterShare.games["Moss Garden"]?.target &&
+    /letter from my sister/.test(sp.why?.sadness),
     `${afterShare.playtests.length} playtest(s); hash cleared: ${await evaluate("!location.hash")}`);
 
   // ---- Migration: a v1 (16-axis) store with a preset target gains the new axes from the preset
@@ -452,6 +488,7 @@ try {
   check("After Reset every slider rests at 0 (far left)", await evaluate("[...document.querySelectorAll('#sliders input[type=range], #outcomes input[type=range]')].every(r => r.value === '0')"));
   check("Reset with No target leaves a blank slate", blank.ratings === 0 && blank.outcomes === 0 && blank.checked === 0 && !blank.target && !/Target:/.test(blank.legend), JSON.stringify(blank));
   await screenshot("10a-reset-blank.png");
+  check("With no notes the exported image stays 1200 x 1400", await evaluate("(() => { const c = window.TOF_APP.exportCanvas(); return c.width === 1200 && c.height === 1400; })()"));
 
   // ---- Narrow (phone) layout
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
