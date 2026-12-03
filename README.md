@@ -174,9 +174,9 @@ No build step. `index.html` loads plain scripts (not ES modules, so it also work
 | `js/references.js` | every cited source (each one checked to exist) |
 | `js/chart.js` | the Canvas 2D radar renderer, shared by the screen and the PNG export |
 | `js/app.js` | UI, local storage, compare, export and import |
-| `TheoryOfFun.html` | **generated** single-file bundle; rebuild it with `node tools/build-single-file.mjs` after editing anything |
+| `TheoryOfFun.html` | **generated** single-file bundle. After editing anything, run `node tools/build-single-file.mjs`: it rebuilds this file and re-stamps the `?v=` cache-busting hashes on the CSS/JS links in `index.html` |
 | `tests/e2e.mjs` | end-to-end test that drives real Edge through the DevTools protocol, with no npm packages: `node tests/e2e.mjs <outDir> [--headed] [--page=TheoryOfFun.html]` |
-| `.github/workflows/check.yml` | CI: checks that `TheoryOfFun.html` matches its sources and that the scripts parse. The site is served by GitHub Pages straight from `main`. |
+| `.github/workflows/check.yml` | CI: checks that the scripts parse, every cited source exists, and the bundle and cache-busting stamps are current. The site is served by GitHub Pages straight from `main`. |
 
 The data format (`.json`) is `{ format: "theory-of-fun", version: 1, model: "tof-18-v2", axes: [...], games: { "<name>": { target: {axisId: 0-10} } }, playtests: [{ id, game, build, tester, date, notes, ratings: {axisId: 0-10}, outcomes: { enjoyment, absorption } }] }`.
 

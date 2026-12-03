@@ -19,6 +19,12 @@ Overnight, unattended build (2026-12-02). Every call I made without you is liste
   - Target match is now scaled over 10 points instead of 9.
   - Imports accept 0, so old files still load unchanged.
 
+## Round 9 (2026-12-02): stale files after a deploy
+
+- **You still saw sliders at 5 because your browser was running a cached copy.** A fresh browser on the live site gets 0 for every slider (checked by dumping the live page's DOM in a new Edge profile). GitHub Pages tells browsers to cache files for 10 minutes. Reloading fetched the new `index.html` but reused the old `app.js`.
+- **The fix is cache-busting.** `tools/build-single-file.mjs` now stamps every CSS/JS link in `index.html` with a hash of that file's contents (`js/app.js?v=26a0cad665`). Whenever a file changes, its URL changes, so a reload always fetches it. CI fails if the stamps are stale.
+- **One-time step for you:** press **Ctrl+F5** on the site once to drop the old copy. Future deploys won't need that.
+
 ## Round 8 (2026-12-02): keys from anywhere, sliders rest at 0
 
 - **0–9, Del/Backspace and Enter now work from anywhere, like ←/→.** In round 5 they only worked with the chart or a slider focused.
