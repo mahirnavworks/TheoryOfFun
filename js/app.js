@@ -360,11 +360,12 @@
     document.addEventListener("keydown", onAxisKey);
   }
 
-  // Keyboard model, the same everywhere:
-  //   Left/Right  move the selected axis. This works from anywhere on the page, except while
-  //               typing in a text box, date, dropdown or the outcome sliders.
-  //   Up/Down, 0-9 (1 then 0 = 10), Del, Enter  act on the selected axis when the chart or
-  //               one of the emotion sliders has focus (so they never hijack page scrolling).
+  // Keyboard model. Everything works from anywhere on the page, except while typing in a text
+  // box, date, dropdown or the outcome sliders:
+  //   Left/Right  move the selected axis
+  //   0-9         rate it (1 then 0 quickly = 10)       Del/Backspace  clear it
+  //   Enter       open its guide (not while a button or link has focus)
+  //   Up/Down     nudge it, only with the chart or an emotion slider focused (so page scrolling still works)
   function onAxisKey(ev) {
     if (ev.defaultPrevented || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if ($("#model-dialog").open) return;
@@ -376,26 +377,28 @@
     if (typing) return;
     var k = ev.key;
     var local = t === canvas || isAxisSlider;
+    var onPage = t === document.body || t === document.documentElement;
+    var cur = editableRatings()[AXES[activeAxis].id];
     var moved = false;
     if (k === "ArrowRight" || k === "ArrowLeft") {
       activeAxis = (activeAxis + (k === "ArrowRight" ? 1 : N - 1)) % N;
       moved = true;
-    } else if (!local) {
-      return;
-    } else {
-      var cur = editableRatings()[AXES[activeAxis].id];
+    } else if (/^[0-9]$/.test(k)) {
+      // "1" then "0" in quick succession on the same axis types 10; a lone "0" is 0.
+      var now = Date.now();
+      var ten = k === "0" && lastKey && lastKey.key === "1" && lastKey.axis === activeAxis && now - lastKey.t < 900;
+      setRating(activeAxis, ten ? 10 : Number(k));
+      lastKey = { key: k, axis: activeAxis, t: now };
+    } else if (k === "Delete" || k === "Backspace") {
+      setRating(activeAxis, null);
+    } else if (k === "Enter" && (local || onPage)) {
+      openInfo(AXES[activeAxis].id); // on buttons and links, Enter keeps its normal meaning
+    } else if ((k === "ArrowUp" || k === "ArrowDown") && local) {
+      // Up/Down stay tied to the chart and sliders so they never hijack page scrolling.
       if (k === "ArrowUp") setRating(activeAxis, isNum(cur) ? Math.min(10, cur + 1) : 1);
-      else if (k === "ArrowDown") setRating(activeAxis, isNum(cur) ? Math.max(0, cur - 1) : 0);
-      else if (/^[0-9]$/.test(k)) {
-        // "1" then "0" in quick succession on the same axis types 10; a lone "0" is 0.
-        var now = Date.now();
-        var ten = k === "0" && lastKey && lastKey.key === "1" && lastKey.axis === activeAxis && now - lastKey.t < 900;
-        setRating(activeAxis, ten ? 10 : Number(k));
-        lastKey = { key: k, axis: activeAxis, t: now };
-      }
-      else if (k === "Delete" || k === "Backspace") setRating(activeAxis, null);
-      else if (k === "Enter") openInfo(AXES[activeAxis].id);
-      else return;
+      else setRating(activeAxis, isNum(cur) ? Math.max(0, cur - 1) : 0);
+    } else {
+      return;
     }
     ev.preventDefault();
     axisEngaged = true;
@@ -480,10 +483,11 @@
   function sliderRow(item, value, onChange, onClear, isOutcome) {
     var row = el("div", { class: "srow" + (isNum(value) ? "" : " unrated"), "data-id": item.id });
     var name = el("button", { class: "sname" + (item.shadow ? " shadow" : ""), type: "button", title: "About " + item.name, onclick: function () { openInfo(item.id); } }, [item.name]);
-    var range = el("input", { type: "range", min: 0, max: 10, step: 1, value: isNum(value) ? value : 5, "aria-label": item.name + " rating, 0 to 10" });
+    var range = el("input", { type: "range", min: 0, max: 10, step: 1, value: isNum(value) ? value : 0, "aria-label": item.name + " rating, 0 to 10" });
     var val = el("span", { class: "sval", text: isNum(value) ? String(value) : "–" });
     var clr = el("button", { class: "sclear", type: "button", title: "Clear " + item.name, "aria-label": "Clear " + item.name, text: "×" });
     range.addEventListener("input", function () { onChange(Number(range.value)); });
+    range.addEventListener("pointerup", function () { if (row.classList.contains("unrated")) onChange(Number(range.value)); });
     range.addEventListener("pointerdown", function () { if (!isOutcome) { activeAxis = AXES.indexOf(item); render(); } });
     range.addEventListener("focus", function () { if (!isOutcome) { axisEngaged = true; activeAxis = AXES.indexOf(item); render(); markActiveRow(); } });
     clr.addEventListener("click", onClear);
@@ -533,7 +537,7 @@
       var row = $('#sliders .srow[data-id="' + a.id + '"]');
       if (!row) return;
       var v = r[a.id];
-      $("input", row).value = isNum(v) ? v : 5;
+      $("input", row).value = isNum(v) ? v : 0;
       updateRow(a.id);
     });
   }

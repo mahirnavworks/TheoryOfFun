@@ -208,7 +208,13 @@ try {
 
   // ---- Left/Right move the axis from anywhere except text entry (real key presses via DevTools)
   const press = async (key) => {
-    const code = { ArrowRight: 39, ArrowLeft: 37 }[key];
+    if (/^[0-9]$/.test(key)) {
+      const vk = 48 + Number(key);
+      await send("Input.dispatchKeyEvent", { type: "keyDown", key, code: "Digit" + key, text: key, windowsVirtualKeyCode: vk });
+      await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: "Digit" + key, windowsVirtualKeyCode: vk });
+      return;
+    }
+    const code = { ArrowRight: 39, ArrowLeft: 37, Delete: 46 }[key];
     await send("Input.dispatchKeyEvent", { type: "rawKeyDown", key, code: key, windowsVirtualKeyCode: code });
     await send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: code });
   };
@@ -219,9 +225,20 @@ try {
   await evaluate("document.activeElement.blur(); document.body.focus(); true");
   a0 = await axisNow(); await press("ArrowLeft");
   check("Left arrow moves the axis with nothing focused", (await axisNow()) === (a0 + N - 1) % N);
+  // Digits and Del work from anywhere too (a button has focus here)
+  await evaluate("document.querySelector('#btn-new').focus(); true");
+  const selId = () => evaluate("window.TOF_MODEL.AXES[window.TOF_APP.activeAxis()].id");
+  let sid = await selId();
+  await press("7");
+  check("Digit keys rate the selected emotion while a button has focus", (await evaluate(`window.TOF_APP.getDraft().ratings[${JSON.stringify(sid)}]`)) === 7, sid);
+  await press("Delete");
+  check("Del clears the selected emotion while a button has focus", (await evaluate(`window.TOF_APP.getDraft().ratings[${JSON.stringify(sid)}] ?? null`)) === null);
   await evaluate("document.querySelector('#f-notes').focus(); true");
   a0 = await axisNow(); await press("ArrowRight");
   check("Arrows are left alone while typing in Notes", (await axisNow()) === a0);
+  const before5 = await evaluate(`JSON.stringify(window.TOF_APP.getDraft().ratings)`);
+  await press("5");
+  check("Digits typed into Notes go into the text, not the chart", (await evaluate(`JSON.stringify(window.TOF_APP.getDraft().ratings)`)) === before5 && /5$/.test(await evaluate("document.querySelector('#f-notes').value")));
   await evaluate(`document.querySelector('#sliders .srow[data-id="sensation"] input').focus(); true`);
   const sensBefore = await evaluate("window.TOF_APP.getDraft().ratings.sensation ?? null");
   await press("ArrowRight");
@@ -432,6 +449,7 @@ try {
   await clickSel("#btn-reset");
   await sleep(200);
   const blank = await evaluate("(() => { const d = window.TOF_APP.getDraft(), s = window.TOF_APP.getStore(); return { ratings: Object.keys(d.ratings).length, outcomes: Object.keys(d.outcomes).length, checked: (s.ui.checked || []).length, target: !!(s.games[d.game] && s.games[d.game].target), legend: document.querySelector('#legend').innerText }; })()");
+  check("After Reset every slider rests at 0 (far left)", await evaluate("[...document.querySelectorAll('#sliders input[type=range], #outcomes input[type=range]')].every(r => r.value === '0')"));
   check("Reset with No target leaves a blank slate", blank.ratings === 0 && blank.outcomes === 0 && blank.checked === 0 && !blank.target && !/Target:/.test(blank.legend), JSON.stringify(blank));
   await screenshot("10a-reset-blank.png");
 
